@@ -1024,14 +1024,14 @@ const C = {
    9
   ],
   [
-   "two",
-   "Khung 2 luận điểm",
-   3
-  ],
-  [
    "order",
    "Đua xếp câu: 2 luận điểm",
    4
+  ],
+  [
+   "two",
+   "Khung 2 luận điểm",
+   3
   ],
   [
    "write",
@@ -1376,7 +1376,8 @@ const C = {
  "twoIntro": {
   "when": "Khi em có 2 ý, mỗi ý chỉ nói được 1–2 câu (không đủ “dày” để viết cả đoạn P–E–Ex–L).",
   "diff": "Đoạn 1 luận điểm đi SÂU 1 ý (P → E → Ex → L). Đoạn 2 luận điểm nhìn RỘNG: câu chủ đề báo trước 2 ý → mỗi ý 2 câu (luận điểm + hỗ trợ) → câu chốt gộp cả 2 ý.",
-  "tip": "Mẹo lên ý: ý 1 = vấn đề của nhóm A, ý 2 = vấn đề của nhóm B (lấy 2 thẻ － trên bảng ý của lớp)."
+  "tip": "Mẹo lên ý: ý 1 = vấn đề của nhóm A, ý 2 = vấn đề của nhóm B (lấy 2 thẻ － trên bảng ý của lớp).",
+  "check": "Cả lớp đoán mỗi câu làm nhiệm vụ gì, từ nào cho biết, rồi bấm 🔍 để kiểm tra."
  },
  "ladder": {
   "steps": [
@@ -1548,8 +1549,8 @@ const C = {
    "Mục tiêu 3 · Viết đoạn thân bài",
    [
     "wedo",
-    "two",
     "order",
+    "two",
     "write",
     "spot"
    ]
@@ -2054,7 +2055,7 @@ function summaryHTML(){if(SIDES)return summaryHTML2();
   <h2>2. Cách lên ý tưởng</h2><p><b>${esc(I.m1.name)}</b> — ${esc(I.m1.when)}</p>${tbl(["Câu hỏi","Nghĩa","→ Ô"],I.m1.steps.map(s=>[esc(s[0]),esc(s[1]),esc(s[2])]))}<p>${esc(I.m1.personal)}</p>
   <h2>3. Một ví dụ hay</h2>${passed("evsex")?`<p>${esc(C.functions.goodEx)}</p>${tbl(["Ý","Cảnh cụ thể"],F.scenes.map(s=>[esc(s[0]),esc(s[1])]))}`:`<p class="muted">Hiện sau khi lớp học xong màn E hay Ex.</p>`}
   <h2 data-tpl="wedo">4. Khung đoạn 1 luận điểm</h2>${tbl(["Ô","Khung câu","Cấu trúc câu phức"],F.one.map(f=>[`<b>${esc(f.slot)}</b>`,esc(f.frame),esc(f.structure)]))}
-  <h2 data-tpl="write">5. Khung đoạn 2 luận điểm</h2>${tbl(["Ô","Khung câu","Cấu trúc câu phức"],F.two.map(f=>[`<b>${esc(f.slot)}</b>`,esc(f.frame),esc(f.structure)]))}
+  <h2 data-tpl="write">5. Khung đoạn 2 luận điểm</h2>${passed("order")?tbl(["Ô","Khung câu","Cấu trúc câu phức"],F.two.map(f=>[`<b>${esc(f.slot)}</b>`,esc(f.frame),esc(f.structure)])):`<p class="muted">Hiện sau khi lớp đua xếp câu xong.</p>`}
   <p><b>Quy tắc chọn:</b> ${esc(F.rule)}</p><p><b>Hedging:</b> ${esc(F.hedging)}</p>
   <h2>6. Từ vựng chủ đề</h2>${passed("vocab")?tbl(["Từ","Loại","Nghĩa","Ví dụ"],C.vocab.map(v=>[`<b>${esc(v.en)}</b>`,esc(v.pos||"n"),esc(v.vi),esc(v.use)])):`<p class="muted">Hiện sau khi lớp chơi xong Word Match.</p>`}
   <h2>7. Đoạn mẫu</h2>${passed("compare")?`<p><b>1 luận điểm · tích cực</b><br>${esc(C.modelPos.map(x=>x[1]).join(" "))}</p>`:""}${passed("write")?`<p><b>1 luận điểm · tiêu cực</b><br>${esc(C.modelNeg1.map(x=>x[1]).join(" "))}</p><p><b>2 luận điểm · tiêu cực</b><br>${esc(C.modelNeg2.map(x=>x[1]).join(" "))}</p>`:`<p class="muted">${passed("compare")?"2 đoạn mẫu mặt tiêu cực":"Đoạn mẫu"} hiện sau khi cả lớp viết xong.</p>`}`;
