@@ -14,7 +14,7 @@ var DEFAULT_API="https://script.google.com/macros/s/AKfycbxR0S7Q8Cg4zZ0a0jAHuZo6
 var bai=new URLSearchParams(location.search).get("bai")||"L1";
 var API=DEFAULT_API;Object.keys(SERVERS).forEach(function(p){if(bai.indexOf(p)===0)API=SERVERS[p]});
 /* Quá 8 giây chưa trả lời thì gọi thêm lượt nữa, lượt nào về trước dùng lượt đó (máy chủ Google có lúc treo) */
-var STATIC=["L1","L2","L2M","L3","RL55L2"]; /* WT2 6.5. Sửa bài nào thì tải lại file app/ của bài đó lên GitHub */
+var STATIC=["L1","L2","L2M","L3","RL55L2","RL55L3"]; /* WT2 6.5. Sửa bài nào thì tải lại file app/ của bài đó lên GitHub */
 (function(){
   var done=false,n=0,fails=0,next=0,acs=[],msg=document.getElementById("msg");
   function stop(){done=true;clearTimeout(next);clearTimeout(cap);acs.forEach(function(a){a.abort()})}
