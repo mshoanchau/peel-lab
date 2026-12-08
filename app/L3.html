@@ -1042,13 +1042,13 @@ function dl(name,blob){const a=document.createElement("a");a.href=URL.createObje
 function refreshMine(){flush();return call("api_mine",L,CL,ME).then(r=>{if(r)MINE=Object.assign({},MINE,r)}).catch(()=>{})}
 function downloadWord(){refreshMine().then(()=>dl(`PEEL Lab ${L} - ${ME}.doc`,new Blob(["﻿"+studentDocHTML()],{type:"application/msword"})))}
 function downloadCSV(){refreshMine().then(()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[["Hoạt động","Câu hỏi / ô","Câu trả lời của em","Nhận xét của cô"],...myAnswerRows()];dl(`PEEL Lab ${L} - ${ME}.csv`,new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}))})}
-function showTopic(){const A=C.analysis||{rows:[],para:[]};const m=document.createElement("div");m.className="modal";
+function showTopic(){const A=C.analysis||{rows:[],para:[]},anOk=VIEW!=="student"||passed("before");const m=document.createElement("div");m.className="modal";
   m.innerHTML=`<div class="card" style="font-size:1em;max-width:860px"><div class="actions"><h2 style="font-size:1.4em">📝 Đề bài hôm nay</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
    ${topicBox()}
-   <div class="mcard" id="anlm">${A.rows.map(r=>`<div class="frow" style="background:var(--${SLOTCLS[r[1]]}bg)"><span class="fl">${esc(r[0])}</span><span class="fv">${mlines(r[2])}</span></div>`).join("")}</div>
+   <div class="mcard" id="anlm">${A.rows.map((r,i)=>`<div class="frow" style="background:var(--${SLOTCLS[r[1]]}bg)"><span class="fl">${esc(r[0])}</span><span class="fv">${anOk||anMask()[i]?mlines(r[2]):'<span class="muted">💭 Cô hiện sau khi lớp trả lời.</span>'}</span></div>`).join("")}</div>
    <h2 style="margin-top:6px">✅ Tự kiểm tra: bài của em có đủ ý không?</h2>
    ${C.selfCheck?`<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.7">${C.selfCheck.map(x=>`<li>${esc(x)}</li>`).join("")}${C.outline&&C.outline.rule?`<li>${mlines(C.outline.rule)}</li>`:""}</ul>`:`<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.7"><li>Câu chủ đề nói rõ <b>tích cực / tiêu cực</b> (VD: <i>One of the most significant drawbacks of this trend is that …</i>)?</li><li>Có nói đến <b>1 nhóm người cụ thể</b> bị ảnh hưởng (elderly parents, young couples…)?</li><li>Em đang nói về <b>KẾT QUẢ</b> của xu hướng — không phải nguyên nhân hay lời khuyên?</li><li>Câu L quay về <b>đề bài</b>: <i>… is why this trend can be seen as a negative development.</i></li></ul>`}
-   ${kwBox()}${A.para.length?`<details><summary class="small"><b>🔁 Từ khoá trong đề → cách nói lại</b></summary><div class="tw"><table><tbody>${A.para.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>→ ${esc(x[1])}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;
+   ${kwBox()}${A.para.length&&(anOk||revealed("before_p"))?`<details><summary class="small"><b>🔁 Từ khoá trong đề → cách nói lại</b></summary><div class="tw"><table><tbody>${A.para.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>→ ${esc(x[1])}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
 function showSummary(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card sumdoc" style="font-size:.9em;line-height:1.55"><div class="actions"><h2 style="font-size:1.4em">📘 Tổng hợp kiến thức · ${esc(L)}</h2>${VIEW==="student"?"":`<button class="btn ghost" type="button" data-sumall>${SUMALL?"Chỉ hiện bước đã học":"Hiện đủ cả bài"}</button>`}<button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div class="tw">${summaryHTML()}</div></div>`;
   m.onclick=e=>{if(e.target.closest("[data-sumall]")){SUMALL=!SUMALL;m.remove();showSummary();return}if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);const k=cur==="wr"&&m.querySelector("[data-tpl]");if(k)k.closest("section").scrollIntoView({block:"start"})}
@@ -1308,10 +1308,10 @@ function peerStudent(b){
 function spotView(b,present){
   const sp=(PUB&&PUB.spotText)||{};const prev=b.querySelector("#spt");
   const html=sp.text?`<div class="card"><h2>Bài của ${esc(sp.name)} <span class="muted small">· ${wc(sp.text)} từ</span></h2><p class="para" style="white-space:pre-wrap;font-size:1.08em">${esc(sp.text)}</p></div>`:`<p class="muted">Cô chưa chọn bài để chữa.</p>`;
-  if(prev){if(prev._h!==html){prev._h=html;prev.innerHTML=html}return}
-  b.innerHTML=`<div class="eyebrow">Chữa bài trực tiếp</div><h1>Cả lớp cùng chữa</h1><div id="spt">${html}</div>
-   <div class="actions">${SPOTM().map(m=>`<button class="btn ghost" data-m="${m[0]}" type="button">${esc(m[1])}</button>`).join("")}</div><div id="mdl"></div>`;
-  bindSpotModels(b);
+  /* đoạn mẫu: chỉ hiện khi cô bấm */
+  const mk=((PUB&&PUB.state&&PUB.state.reveal)||{}).spotm,mn=SPOTM().find(m=>m[0]===mk),mdl=()=>{const e=$("#mdl"),h=mn&&C[mk]?`<div class="card tint"><h2>${esc(mn[1])}</h2><p class="para">${para(C[mk])}</p></div>`:"";if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
+  if(prev){if(prev._h!==html){prev._h=html;prev.innerHTML=html}mdl();return}
+  b.innerHTML=`<div class="eyebrow">Chữa bài trực tiếp</div><h1>Cả lớp cùng chữa</h1><div id="spt">${html}</div><div id="mdl"></div>`;mdl();
 }
 function afterStudent(b){
   const AF=C.essay?essayOf(MINE):(MINE.para2||MINE.para||""),aw=wc(AF);
@@ -1361,7 +1361,7 @@ function revealSteps(o){const on=o.init?o.init.slice():Array(o.n).fill(false);
 /* nút hiện ↔ ẩn cho cả 1 phần */
 function revealToggle(btn,showFn,hideFn){const L0=btn.textContent;let on=false;btn.onclick=()=>{on=!on;if(on)showFn();else hideFn();btn.textContent=on?"🙈 Ẩn đáp án":L0}}
 const SPOTM=()=>SIDES?[["modelPos","Thân bài 1 mẫu (View A)"],["modelNeg2","Thân bài 2 mẫu (View B)"]]:[["modelNeg1","Đoạn mẫu 1 luận điểm"],["modelNeg2","Đoạn mẫu 2 luận điểm"]];
-function bindSpotModels(b){b.querySelectorAll("button[data-m]").forEach(x=>x.onclick=()=>{const box=$("#mdl"),on=box.dataset.show!==x.dataset.m;box.dataset.show=on?x.dataset.m:"";
+function bindSpotModels(b){if(revealed("spotm"))setReveal("spotm","");b.querySelectorAll("button[data-m]").forEach(x=>x.onclick=()=>{const box=$("#mdl"),on=box.dataset.show!==x.dataset.m;box.dataset.show=on?x.dataset.m:"";setReveal("spotm",box.dataset.show);
   b.querySelectorAll("button[data-m]").forEach(y=>y.textContent=SPOTM().find(m=>m[0]===y.dataset.m)[1]+(on&&y===x?" · 🙈 ẩn":""));
   box.innerHTML=on?`<div class="card tint"><p class="para">${para(C[x.dataset.m])}</p><p class="small muted">bấm 1 câu để ẩn / hiện câu đó</p></div>`:"";box.querySelectorAll(".s").forEach(s=>{s.style.cursor="pointer";s.onclick=()=>s.classList.toggle("off")})})}
 const hideTag=()=>`<span class="ahide" role="button" tabindex="0" title="Ẩn đáp án câu này">🙈 ẩn</span>`;
