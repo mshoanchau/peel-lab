@@ -283,6 +283,11 @@ body.withdrawer .dock{right:calc(min(470px,42vw) + 16px)}
 .fbbox b{color:var(--hlink)}
 .locked input,.locked textarea,.locked select{background:var(--soft)}
 .modal{position:fixed;inset:0;background:rgba(20,16,40,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal .card.szc{display:flex;flex-direction:column;gap:10px;max-width:none;max-height:none;flex:none;box-sizing:border-box}
+.szc .szg{flex:1 0 auto;min-height:300px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+@media (min-width:860px){.szc .szg{flex:1 1 0;min-height:0}.szc .szg>*{min-height:0;overflow:auto}}
+.szc .szg>.stack{display:flex;flex-direction:column}.szc .szg textarea.big{flex:1 1 0;min-height:140px;resize:none}
+.szh{margin-left:auto;cursor:nwse-resize;touch-action:none;user-select:none;padding:6px 14px;border-radius:12px;background:var(--soft);font-weight:700}.szc.max .szh{display:none}
 .modal .card{max-width:min(1000px,96vw);max-height:90vh;overflow:auto;font-size:1.35em;line-height:1.7;border:0}
 @media (max-width:900px){.bar{position:static}.board::before{width:200px;height:200px}.board::after{display:none}}
 @media (max-width:640px){.sent{grid-template-columns:auto 1fr}.sent .picks,#fxs .sent>span:nth-child(3){grid-column:1/-1}.frow{grid-template-columns:1fr auto!important;gap:4px 10px}.frow .fl{grid-column:1/-1}.match{grid-template-columns:1fr}.board{border-radius:22px}}
@@ -2453,6 +2458,7 @@ const para=(arr,off)=>arr.map(([l,t],i)=>`<span class="s s${SLOTCLS[l]}${off!=nu
 const mlines=t=>esc(t).split("\n").join("<br>");
 /* khung / template: luôn cùng 1 kiểu (viền tím nét đứt + nhãn KHUNG) */
 const tpl=(t,blk)=>blk?`<div class="tpl">${hlConn(esc(t))}</div>`:`<span class="tpl">${hlConn(esc(t))}</span>`;
+const fastFold=t=>`<details class="card early" style="border:2px dashed var(--X);padding:8px 14px"><summary><b>⚡ Xong sớm?</b> <span class="small muted">(bấm để mở)</span></summary><p class="small" style="margin:6px 0 0">${t}</p></details>`;
 const fast=t=>`<div class="fast"><b>⚡ Xong sớm?</b>${t}</div>`;
 let SPOTBACK="body1";const screenMeta=id=>C.screens.find(s=>s[0]===id)||(id==="spot"?["spot","Chữa bài",5]:undefined);const okScr=id=>SCREENS.includes(id)||id==="spot";const xSpot=()=>cur==="spot"&&!SCREENS.includes("spot");const stepTo=d=>xSpot()?SPOTBACK:SCREENS[SCREENS.indexOf(cur)+d];
 const SCREENS=C.screens.map(s=>s[0]);
@@ -2632,12 +2638,18 @@ function sGo(id){if(!id||!okScr(id))return;flush();cur=id;LS.set("scr-"+L+CL,id)
     rb.onclick=()=>{if(!armed){armed=true;rb.textContent="Bấm lần nữa để xoá bài phần này";rb.classList.add("danger");setTimeout(()=>{armed=false;rb.textContent="↺ Làm lại phần này";rb.classList.remove("danger")},4000);return}
       const f=[...SFIELDS[id],"done_"+id],u=LS.get(PK(),{});f.forEach(k=>{delete MINE[k];delete pending[k];delete u[k]});LS.set(PK(),u);LS.set("draft-"+L+CL+ME,MINE);call("api_clear",L,CL,ME,f).catch(()=>{});sGo(id)};
     if(SUBMIT.includes(id))b.appendChild(submitBar(id));b.appendChild(rb)}
-  if(SUBMIT.includes(id)||id==="exit"||id==="wedo"){const fb=document.createElement("div");fb.id="fbslot";b.insertBefore(fb,b.children[2]||null);drawFb(id)}
+  if(SUBMIT.includes(id)||id==="exit"||id==="wedo"||id==="spot"){const fb=document.createElement("div");fb.id="fbslot";b.insertBefore(fb,b.children[2]||null);drawFb(id)}
   try{gateWire(id,b)}catch(e){console.warn(e)}
   try{tkeyWire(id,b)}catch(e){console.warn(e)}
   if(followOn&&$("#pg"))$("#pg").textContent+=" · cô đang điều khiển"}
-function liveStudent(){const me=prow().find(r=>r.name===ME);if(me){Object.keys(me).filter(k=>k.startsWith("fb_")||k.startsWith("sug_")).forEach(k=>{MINE[k]=me[k]})}drawFb(cur);const f=SV_LIVE[cur];if(f)f($("#board"));try{gateLive(cur,$("#board"))}catch(e){}try{tkeyLive(cur,$("#board"))}catch(e){}}
-function drawFb(id){const el=$("#fbslot");if(!el)return;const t=MINE["fb_"+id],sg=sugParse(MINE["sug_"+id]);const h=(t?`<div class="fbbox"><span style="font-size:1.4em">💬</span><div><b>Cô nhận xét:</b><div style="white-space:pre-wrap">${esc(t)}</div></div></div>`:"")+(sg&&sg.e?`<div class="fbbox" style="background:var(--panel);border:2px solid var(--hl)"><span style="font-size:1.4em">✍️</span><div style="flex:1"><b>Cô sửa trực tiếp bài của em</b><p style="line-height:1.9">${sugHTML(sg.b,sg.e)}</p>${sg.c?`<p><b>Cô nhắn:</b> ${esc(sg.c)}</p>`:""}${sugLegend()}</div></div>`:"");if(el._h!==h){el._h=h;el.innerHTML=h}}
+function liveStudent(){const me=prow().find(r=>r.name===ME);if(me){Object.keys(MINE).forEach(k=>{if((k.startsWith("fb_")||k.startsWith("sug_"))&&!(k in me))MINE[k]=""});Object.keys(me).filter(k=>k.startsWith("fb_")||k.startsWith("sug_")).forEach(k=>{MINE[k]=me[k]})}drawFb(cur);const f=SV_LIVE[cur];if(f)f($("#board"));try{gateLive(cur,$("#board"))}catch(e){}try{tkeyLive(cur,$("#board"))}catch(e){}}
+/* 1 khung dùng chung: máy HS và màn cô thấy giống hệt nhau */
+function fbHTML(r,id){const t=r["fb_"+id],sg=sugParse(r["sug_"+id]);return (t?`<div class="fbbox"><span style="font-size:1.4em">💬</span><div><b>Cô nhận xét:</b><div style="white-space:pre-wrap">${esc(t)}</div></div></div>`:"")+(sg&&sg.e?`<div class="fbbox" style="background:var(--panel);border:2px solid var(--hl)"><span style="font-size:1.4em">✍️</span><div style="flex:1"><b>Cô sửa trực tiếp bài của em</b><p style="line-height:1.9">${sugHTML(sg.b,sg.e)}</p>${sg.c?`<p><b>Cô nhắn:</b> ${esc(sg.c)}</p>`:""}${sugLegend()}</div></div>`:"")}
+/* màn chữa bài: kèm nhận xét và bản sửa nằm ở màn viết của bài đó */
+const spotStep=f=>{const s={before:"before",openp:"openw",b1p:"body1",b2p:"body2",para:"write",para2:"write",concl:"essay",essay_full:"essay",circ_fix:"circular",hw:"exit"}[f];return SCREENS.includes(s)?s:SPOTBACK};
+const fbStep=(r,id)=>{if(id!=="spot")return id;const f=spotField("spot",r);return f?spotStep(f):id};
+const fbAll=(r,id)=>{const s=fbStep(r,id);return fbHTML(r,id)+(s!==id?fbHTML(r,s):"")};
+function drawFb(id,el){el=el||$("#fbslot");if(!el)return;const h=fbAll(MINE,id);if(el._h!==h){el._h=h;el.innerHTML=h}}
 function refreshSubmit(id){const o=$("#board .submitbar");if(o)o.replaceWith(submitBar(id))}
 function submitBar(id){const bar=document.createElement("div");const done=MINE["done_"+id]==="1";bar.className="submitbar"+(done?" done":"");
   bar.innerHTML=done?`<b>✓ Em đã nộp phần này</b><span class="small muted">Cô đang xem bài. Muốn sửa thì bấm “Sửa lại”.</span><button class="btn ghost" type="button" style="margin-left:auto">✎ Sửa lại</button>`
@@ -3009,31 +3021,36 @@ function bodyView(b,id,stu){const B=C.body[id],S=bodySlots(id);
    ${slotCards(S,stu,B.prefix)}${stu?slotPreview(B.field,"Đoạn của em (máy tự ghép)"):`<div class="card tint"><h2>Đoạn của lớp <span class="small muted" id="bdc"></span></h2><div class="stack" id="bdl"></div></div>`}`;
   if(stu){bindFields(b);bindSlots(b,S,B.prefix,B.field)}}
 function bodyLive(id){const el=$("#bdl");if(!el)return;const f=C.body[id].field,rs=prow().filter(r=>String(r[f]||"").trim());$("#bdc").textContent=`· ${rs.length}/${prow().length} bạn đã viết`;
-  const h=rs.map((r,i)=>`<div class="card"><b class="small">${whoLab(r,i)}${isDone(r,id)?" ✓":""}</b> <span class="small muted">· ${wc(r[f])} từ</span><br>${hlConn(esc(r[f]))}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}
+  const h=rs.map((r,i)=>`<div class="card"><b class="small">${whoLab(r,i)}${isDone(r,id)?" ✓":""}</b> <span class="small muted">· ${wc(r[f])} từ</span><br>${hlConn(esc(r[f]))}${fbHTML(r,id)}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}
 const bodyAns=(r,id)=>{const B=C.body[id];return r[B.field]?`<b>${wc(r[B.field])} từ</b>\n${hlConn(esc(r[B.field]))}`:""};
+/* 📘 khung câu luôn có; đáp án hiện sau khi lớp qua màn đó, câu mẫu hiện khi lớp tới màn kết bài (cô: có nút xem đủ) */
+let SUMALL=false;const WSCR=["openw","body1","body2","write","essay"];
+function maxStep(){const k="maxs-"+L+CL,st=(PUB&&PUB.state&&PUB.state.step)||cur,i=Math.max(SCREENS.indexOf(st),SCREENS.indexOf(cur));const m=Math.max(LS.get(k,0)||0,i);LS.set(k,m);return m}
+const passed=id=>SUMALL||!SCREENS.includes(id)||(id==="essay"?maxStep()>=SCREENS.indexOf(id):maxStep()>SCREENS.indexOf(id));
 function summaryHTML2(){
   const F=C.frames,O=C.outline,M=C.match,H=C.hedge,T1=C.tool1,T2=C.tool2,T3=M&&M.tool,I=C.ideaMethods,A=C.analysis,oSl=(C.openw||{}).slots||[];
   const tbl=(head,rows)=>`<div class="tw"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   let n=0;const step=(col,bg,t,sub,body)=>`<section class="sstep" style="border-left-color:${col};background:${bg}"><h2><span class="snum" style="background:${col}">${++n}</span>${t}</h2>${sub?`<p class="small muted" style="margin:0 0 8px">${sub}</p>`:""}${body}</section>`;
   const box=(t,b)=>`<div class="sbox"><b>${t}</b>${b}</div>`;
   const md=(arr,k)=>(arr.find(x=>x[0]===k)||["",""])[1];
-  const fr=(rows,model)=>tbl(["Câu","Việc của câu","Khung","Câu mẫu"],rows.map(f=>[chip(f.slot),`<span class="small">${esc(f.role)}</span>`,`<span class="mono small">${hlConn(esc(f.frame))}</span>`,`<i class="small">${hlConn(esc(md(model,f.slot)))}</i>`]));
-  const ideas=T1?box("Công cụ ① Mâu thuẫn → tìm Reasons",`<p class="small" style="margin:0 0 4px">${esc(T1.theory)} ↔ ${esc(T1.reality)} → ${esc(T1.q)}</p>${tbl(["Loại","Hỏi","Ví dụ"],T1.asks.map(a=>[sideChip({side:a[0]}),esc(a[2]),T1.model[a[0]].map(esc).join("<br>")]))}`)
-     +(T2.dirs?box(esc(T2.title),`<p class="small" style="margin:0 0 4px">P: <b>${esc(T2.reason)}</b> · ❓ ${esc(T2.q)}</p>${tbl(["Hướng","Làm gì","Câu mẫu"],T2.dirs.map(d=>[`<b>${esc(d.name)}</b>`,`${esc(d.how)}<br><span class="mono small">${esc(d.starter)}</span>`,`<i class="small">${t2mark(d.sent,d.new)}</i>`]))}<p class="small" style="margin:4px 0 0">✗ <s>${esc(T2.bad[0])}</s> — ${esc(T2.bad[1])}<br>🔎 ${esc(T2.test)}</p>`):box("Công cụ ② Hỏi “thì sao?” → HOW (câu E)",`<p class="small" style="margin:0"><b>${esc(T2.reason)}</b> ${T2.steps.map(x=>"→ "+esc(x[1])).join(" ")}<br>P: ${hlConn(esc(T2.toSent.P))}<br>E: ${hlConn(esc(T2.toSent.E))}<br>⚠️ ${esc(T2.bad)}</p>`))
-     +box("Công cụ ③ WHO – WHAT – HOW → Solution khớp",`<p class="small" style="margin:0">${T3.rows.map(r=>`<b>${esc(r[0])}</b>: ${esc(r[1])}`).join("<br>")}<br>⚠️ ${esc(T3.trap[0])} → ${esc(T3.trap[2])}</p>`)
+  const sm=passed("essay"),cut=a=>sm?a:a.slice(0,-1);
+  const fr=(rows,model)=>tbl(cut(["Câu","Việc của câu","Khung","Câu mẫu"]),rows.map(f=>cut([chip(f.slot),`<span class="small">${esc(f.role)}</span>`,`<span class="mono small">${hlConn(esc(f.frame))}</span>`,`<i class="small">${hlConn(esc(md(model,f.slot)))}</i>`])));
+  const ideas=T1?(passed("tool1")?box("Công cụ ① Mâu thuẫn → tìm Reasons",`<p class="small" style="margin:0 0 4px">${esc(T1.theory)} ↔ ${esc(T1.reality)} → ${esc(T1.q)}</p>${tbl(["Loại","Hỏi","Ví dụ"],T1.asks.map(a=>[sideChip({side:a[0]}),esc(a[2]),T1.model[a[0]].map(esc).join("<br>")]))}`):"")
+     +(!passed("tool2")?"":T2.dirs?box(esc(T2.title),`<p class="small" style="margin:0 0 4px">P: <b>${esc(T2.reason)}</b> · ❓ ${esc(T2.q)}</p>${tbl(["Hướng","Làm gì","Câu mẫu"],T2.dirs.map(d=>[`<b>${esc(d.name)}</b>`,`${esc(d.how)}<br><span class="mono small">${esc(d.starter)}</span>`,`<i class="small">${t2mark(d.sent,d.new)}</i>`]))}<p class="small" style="margin:4px 0 0">✗ <s>${esc(T2.bad[0])}</s> — ${esc(T2.bad[1])}<br>🔎 ${esc(T2.test)}</p>`):box("Công cụ ② Hỏi “thì sao?” → HOW (câu E)",`<p class="small" style="margin:0"><b>${esc(T2.reason)}</b> ${T2.steps.map(x=>"→ "+esc(x[1])).join(" ")}<br>P: ${hlConn(esc(T2.toSent.P))}<br>E: ${hlConn(esc(T2.toSent.E))}<br>⚠️ ${esc(T2.bad)}</p>`))
+     +(!passed("match")?"":box("Công cụ ③ WHO – WHAT – HOW → Solution khớp",`<p class="small" style="margin:0">${T3.rows.map(r=>`<b>${esc(r[0])}</b>: ${esc(r[1])}`).join("<br>")}<br>⚠️ ${esc(T3.trap[0])} → ${esc(T3.trap[2])}</p>`))
     :box(esc(I.m1.name),tbl(["Hỏi","Nghĩa","→ Câu"],I.m1.steps.map(s=>[`<b>${esc(s[0])}</b>`,esc(s[1]),esc(s[2])])));
   const pairs=tbl(["Reason (thân bài 1)","Solution khớp (thân bài 2)"],M.causes.map((c,i)=>{const so=M.solutions.find(x=>x[1]===i)||[""];return[`${sideChip({side:c[1]})} ${esc(c[0])}`,`<b>${esc(so[0])}</b>`]}));
-  return `<p class="small muted" style="margin:0">Làm bài theo 5 bước dưới đây — không nhớ thì nhìn từng bước là viết được.</p>
+  return `<p class="small muted" style="margin:0">Làm bài theo 5 bước dưới đây — không nhớ thì nhìn từng bước là viết được.${sm?"":" Câu mẫu và bài mẫu hiện khi cả lớp tới màn kết bài."}</p>
   ${step("var(--P)","var(--Pbg)","Đọc đề — đề hỏi gì?","",tbl(["","Nội dung"],A.rows.map(r=>[`<b>${esc(r[0])}</b>`,mlines(r[2])]))+tbl(["Từ trong đề","Cách nói lại (paraphrase)"],(A.para||[]).map(x=>[esc(x[0]),`<b>${esc(x[1])}</b>`])))}
-  ${step("var(--E)","var(--Ebg)","Lên ý — tìm Reasons, rồi Solutions khớp",SIDES?Object.keys(SIDES).map(k=>`<b>${esc(SIDES[k][0])}</b>: ${esc(SIDES[k][1])}`).join(" · "):"",ideas+box("Reason ↔ Solution mẫu",pairs)+box("Ai xoá được Reason?",`<p class="small" style="margin:0">${mlines(O.rule)}</p>`))}
-  ${step("#E8742B","var(--Xbg)","Dàn ý — điền đủ 4 phần trước khi viết","",tbl(["Phần","Em cần có","Ví dụ"],[["<b>Mở bài</b>","Paraphrase đề + câu luận điểm",`<i class="small">${esc(oSl.map(x=>x.sample).join(" "))}</i>`],["<b>Thân bài 1 · Reasons</b>",`Reason 1 (khách quan) + ${ELAB()}<br>Reason 2 (chủ quan) + ${ELAB()}`,`<i class="small">${esc(md(C.modelPos,"P1"))}<br>${esc(md(C.modelPos,"P2"))}</i>`],["<b>Thân bài 2 · Solutions</b>","Solution 1 ↔ Reason 1<br>Solution 2 ↔ Reason 2",`<i class="small">${esc(md(C.modelNeg2,"P1"))}<br>${esc(md(C.modelNeg2,"S2"))}</i>`],["<b>Kết bài</b>","Nhắc lại 2 Reasons + 2 Solutions bằng cụm danh từ",`<i class="small">${esc(C.essay.sample)}</i>`]]))}
-  ${step("var(--L)","var(--Lbg)","Viết từng câu — khung + câu mẫu","Chữ tím gạch chân = từ nối giữ nguyên · phần [ ] và + S + V thay bằng ý của em.",
-    `<h3>Mở bài</h3>`+tbl(["Câu","Khung","Câu mẫu"],oSl.map(x=>[`<b class="small">${esc(x.label)}</b>`,`<span class="mono small">${x.frame?hlConn(esc(x.frame)):"[Paraphrase đề]"}</span>${x.cue&&!x.frame?`<br><span class="small">${esc(x.cue)}</span>`:""}`,`<i class="small">${hlConn(esc(x.sample))}</i>`]))
+  ${step("var(--E)","var(--Ebg)","Lên ý — tìm Reasons, rồi Solutions khớp",SIDES?Object.keys(SIDES).map(k=>`<b>${esc(SIDES[k][0])}</b>: ${esc(SIDES[k][1])}`).join(" · "):"",ideas+(passed("match")?box("Reason ↔ Solution mẫu",pairs):"")+box("Ai xoá được Reason?",`<p class="small" style="margin:0">${mlines(O.rule)}</p>`))}
+  ${step("#E8742B","var(--Xbg)","Dàn ý — điền đủ 4 phần trước khi viết","",tbl(cut(["Phần","Em cần có","Ví dụ"]),[["<b>Mở bài</b>","Paraphrase đề + câu luận điểm",`<i class="small">${esc(oSl.map(x=>x.sample).join(" "))}</i>`],["<b>Thân bài 1 · Reasons</b>",`Reason 1 (khách quan) + ${ELAB()}<br>Reason 2 (chủ quan) + ${ELAB()}`,`<i class="small">${esc(md(C.modelPos,"P1"))}<br>${esc(md(C.modelPos,"P2"))}</i>`],["<b>Thân bài 2 · Solutions</b>","Solution 1 ↔ Reason 1<br>Solution 2 ↔ Reason 2",`<i class="small">${esc(md(C.modelNeg2,"P1"))}<br>${esc(md(C.modelNeg2,"S2"))}</i>`],["<b>Kết bài</b>","Nhắc lại 2 Reasons + 2 Solutions bằng cụm danh từ",`<i class="small">${esc(C.essay.sample)}</i>`]].map(cut)))}
+  ${step("var(--L)","var(--Lbg)",`<span data-tpl>Viết từng câu: khung câu${sm?" + câu mẫu":""}</span>`,"Chữ tím gạch chân = từ nối giữ nguyên · phần [ ] và + S + V thay bằng ý của em.",
+    `<h3>Mở bài</h3>`+tbl(cut(["Câu","Khung","Câu mẫu"]),oSl.map(x=>cut([`<b class="small">${esc(x.label)}</b>`,`<span class="mono small">${x.frame?hlConn(esc(x.frame)):"[Paraphrase đề]"}</span>${x.cue&&!x.frame?`<br><span class="small">${esc(x.cue)}</span>`:""}`,`<i class="small">${hlConn(esc(x.sample))}</i>`])))
     +`<h3>Thân bài 1 · Reasons</h3>`+fr(F.b1,C.modelPos)+`<h3>Thân bài 2 · Solutions</h3>`+fr(F.two,C.modelNeg2)
-    +`<h3>Kết bài</h3>`+tbl(["Khung","Câu mẫu"],[[`<span class="mono small">${hlConn(esc(C.essay.frame))}</span>`,`<i class="small">${hlConn(esc(C.essay.sample))}</i>`]])+(C.essay.np?tbl(["Ý đã viết trong bài","→ Cụm danh từ cho kết bài"],C.essay.np.rows.map(r=>[esc(r[0]),`<b>${esc(r[1])}</b>`])):""))}
-  ${step("var(--violet)","#F1E9FE","Soát bài trước khi nộp","",`<ul class="small" style="margin:0 0 6px;padding-left:18px">${(C.selfCheck||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+box("Tuyệt đối → vừa phải",`<p class="small" style="margin:0 0 4px">${mlines(H.rule)}</p>${tbl(["✗ Tuyệt đối","✓ Sửa thành"],H.items.filter(x=>x[0]==="T").map(x=>[`<s>${esc(x[1])}</s>`,esc(x[3])]))}`))}
-  <section class="sstep" style="border-left-color:var(--line)"><h2>📚 Từ vựng chủ đề</h2>${tbl(["Cụm từ","Nghĩa","Ví dụ"],C.vocab.map(v=>[`<b>${esc(v.en)}</b>`,esc(v.vi),`<i class="small">${esc(v.use)}</i>`]))}</section>
-  <section class="sstep" style="border-left-color:var(--line)"><h2>📄 Bài mẫu hoàn chỉnh · ${wc(modelEssay())} từ</h2>${modelEssayParts().map(p=>`<p style="margin:6px 0"><b class="small tP">${esc(p.lab)}</b><br>${hlConn(esc(p.t))}</p>`).join("")}</section>`;
+    +`<h3>Kết bài</h3>`+tbl(cut(["Khung","Câu mẫu"]),[cut([`<span class="mono small">${hlConn(esc(C.essay.frame))}</span>`,`<i class="small">${hlConn(esc(C.essay.sample))}</i>`])])+(C.essay.np&&sm?tbl(["Ý đã viết trong bài","→ Cụm danh từ cho kết bài"],C.essay.np.rows.map(r=>[esc(r[0]),`<b>${esc(r[1])}</b>`])):""))}
+  ${step("var(--violet)","#F1E9FE","Soát bài trước khi nộp","",`<ul class="small" style="margin:0 0 6px;padding-left:18px">${(C.selfCheck||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+(!passed("hedge")?"":box("Tuyệt đối → vừa phải",`<p class="small" style="margin:0 0 4px">${mlines(H.rule)}</p>${tbl(["✗ Tuyệt đối","✓ Sửa thành"],H.items.filter(x=>x[0]==="T").map(x=>[`<s>${esc(x[1])}</s>`,esc(x[3])]))}`)))}
+  ${!passed("vocab")?"":`<section class="sstep" style="border-left-color:var(--line)"><h2>📚 Từ vựng chủ đề</h2>${tbl(["Cụm từ","Nghĩa","Ví dụ"],C.vocab.map(v=>[`<b>${esc(v.en)}</b>`,esc(v.vi),`<i class="small">${esc(v.use)}</i>`]))}</section>`}
+  ${!sm?"":`<section class="sstep" style="border-left-color:var(--line)"><h2>📄 Bài mẫu hoàn chỉnh · ${wc(modelEssay())} từ</h2>${modelEssayParts().map(p=>`<p style="margin:6px 0"><b class="small tP">${esc(p.lab)}</b><br>${hlConn(esc(p.t))}</p>`).join("")}</section>`}`;
 }
 function answerRows(m){
   const out=[],add=(step,task,ans,key,ok,extra)=>{if(ans===undefined||ans===null||String(ans).trim()==="")return;out.push(Object.assign({step,act:screenMeta(step)?screenMeta(step)[1]:step,task,ans:String(ans),key:key||"",ok:ok==null?null:!!ok,fb:m["fb_"+step]||"",done:String(m["done_"+step]||"")==="1"},extra||{}))};
@@ -3068,7 +3085,7 @@ function answerRows(m){
   if(C.body)Object.keys(C.body).forEach(id=>{const B=C.body[id],md=C[B.model];C.frames[B.frames].forEach(f=>add(id,`${f.slot} — ${f.frame}`,m[B.prefix+f.slot],(md.find(x=>x[0]===f.slot)||["",""])[1]));add(id,B.title+" (cả đoạn)",m[B.field],md.map(x=>x[1]).join(" "),null,{wc:wc(m[B.field])})});
   if(C.essay){add("essay","Kết bài (1–2 câu)",m.concl,C.essay.sample,null,{wc:wc(m.concl)});const ef=essayOf(m);if(ef)add("essay","Bài hoàn chỉnh: mở bài + thân bài 1 + thân bài 2 + kết bài",ef,modelEssay(),null,{wc:wc(ef)})}
   add("write","⚡ Xong sớm — đoạn 1 luận điểm",m.para,C.modelNeg1.map(x=>x[1]).join(" "),null,{wc:wc(m.para)});
-  SCREENS.forEach(id=>{const sg=sugParse(m["sug_"+id]);if(sg&&sg.e)add(id,"✍️ Bản cô sửa trực tiếp",sg.e.split(HL_A).join("").split(HL_B).join("")+(sg.c?"\n— Cô nhắn: "+sg.c:""))});
+  SCREENS.forEach(id=>{const sg=sugParse(m["sug_"+id]);if(sg&&sg.e&&m["fix_"+sg.f]!==sg.e.split(HL_A).join("").split(HL_B).join(""))add(id,"✍️ Bản cô sửa trực tiếp",sg.e.split(HL_A).join("").split(HL_B).join("")+(sg.c?"\n— Cô nhắn: "+sg.c:""))});
   if(m.fix_para2)add("spot","Bản cô sửa (đoạn 2 luận điểm)",m.fix_para2);
   if(m.fix_para)add("spot","Bản cô sửa (đoạn 1 luận điểm)",m.fix_para);
   if(m.fix_essay_full)add("spot","Bản cô sửa (cả bài)",m.fix_essay_full);if(m.fix_openp)add("spot","Bản cô sửa (mở bài)",m.fix_openp);if(m.fix_b1p)add("spot","Bản cô sửa (thân bài 1)",m.fix_b1p);if(m.fix_b2p)add("spot","Bản cô sửa (thân bài 2)",m.fix_b2p);
@@ -3139,10 +3156,10 @@ function showTopic(){const A=C.analysis||{rows:[],para:[]};const m=document.crea
    ${C.selfCheck?`<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.7">${C.selfCheck.map(x=>`<li>${esc(x)}</li>`).join("")}${C.outline&&C.outline.rule?`<li>${mlines(C.outline.rule)}</li>`:""}</ul>`:`<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.7"><li>Câu chủ đề nói rõ <b>tích cực / tiêu cực</b> (VD: <i>One of the most significant drawbacks of this trend is that …</i>)?</li><li>Có nói đến <b>1 nhóm người cụ thể</b> bị ảnh hưởng (elderly parents, young couples…)?</li><li>Em đang nói về <b>KẾT QUẢ</b> của xu hướng — không phải nguyên nhân hay lời khuyên?</li><li>Câu L quay về <b>đề bài</b>: <i>… is why this trend can be seen as a negative development.</i></li></ul>`}
    ${kwBox()}${A.para.length?`<details><summary class="small"><b>🔁 Từ khoá trong đề → cách nói lại</b></summary><div class="tw"><table><tbody>${A.para.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>→ ${esc(x[1])}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
-function showSummary(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card sumdoc" style="font-size:.9em;line-height:1.55"><div class="actions"><h2 style="font-size:1.4em">📘 Tổng hợp kiến thức · ${esc(L)}</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div class="tw">${summaryHTML()}</div></div>`;
-  m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
+function showSummary(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card sumdoc" style="font-size:.9em;line-height:1.55"><div class="actions"><h2 style="font-size:1.4em">📘 Tổng hợp kiến thức · ${esc(L)}</h2>${VIEW==="student"?"":`<button class="btn ghost" type="button" data-sumall>${SUMALL?"Chỉ hiện phần đã học":"Hiện đủ cả bài"}</button>`}<button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div class="tw">${summaryHTML()}</div></div>`;
+  m.onclick=e=>{if(e.target.closest("[data-sumall]")){SUMALL=!SUMALL;m.remove();showSummary();return}if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);const k=WSCR.includes(cur)&&m.querySelector("[data-tpl]");if(k)k.closest("section").scrollIntoView({block:"start"})}
 function showDownload(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card" style="font-size:1em;max-width:520px"><div class="actions"><h2 style="font-size:1.3em">⬇ Tải bài của em</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
-   <p class="small muted">File gồm: tất cả câu trả lời của em + nhận xét của cô + trang Tổng hợp kiến thức (PEEL, cách lên ý, khung câu, từ vựng, đoạn mẫu).</p>
+   <p class="small muted">File gồm: tất cả câu trả lời của em + nhận xét của cô + trang Tổng hợp kiến thức (các bước cả lớp đã học).</p>
    <div class="actions"><button class="btn" id="dlw" type="button">📄 Tải bản Word (.doc)</button><button class="btn ghost" id="dlc" type="button">📊 Tải bản bảng tính (.csv)</button></div>
    <p class="small muted">Bản Word mở được bằng Word hoặc Google Docs; bản .csv mở bằng Excel hoặc Google Sheets.</p></div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);$("#dlw").onclick=downloadWord;$("#dlc").onclick=downloadCSV}
@@ -3361,7 +3378,7 @@ function writeStudent(b){
      :`<div class="grid2">${cardPicker("pickA","Nhóm A — thẻ ý 1 (→ P1 + S1)","write_card",0)}${cardPicker("pickB","Nhóm B — thẻ ý 2 (→ P2 + S2)","write_card2",1)}</div>`}
      ${C.twoCues?"":`<div class="flowbox"><h2>Khung đoạn 2 luận điểm</h2>${flowHTML(C.frames.two)}</div>`}
      ${C.twoCues?`<h2>✍️ Viết từng câu</h2>${cueNote()}${slotCards(twoSlots(),true,"w2_")}${slotPreview("para2","Thân bài 2 của em (máy tự ghép · 110–130 từ)")}`:field("para2","Đoạn 2 luận điểm của em (110–130 từ)",{area:true,big:true,count:true,ph:SIDES?Ld.topicFrame:"This trend creates serious problems for both … and …"})}
-     ${fast("Che từng câu: câu nào không làm đúng nhiệm vụ trong khung thì viết lại.")}
+     ${fastFold("Che từng câu: câu nào không làm đúng nhiệm vụ trong khung thì viết lại.")}
      ${Ld.early?earlyBox(true):`<details class="card"><summary><b>⚡ Xong sớm: viết thêm đoạn 1 luận điểm</b> (bấm để mở)</summary>${flowHTML(C.frames.one)}${field("para","Đoạn 1 luận điểm của em (100–130 từ)",{area:true,big:true,count:true,ph:"One of the most significant drawbacks of this trend is that …"})}</details>`}</div>
    <div id="peerfb"></div>`;
   bindFields(b);if(C.twoCues)bindSlots(b,twoSlots(),"w2_","para2");
@@ -3375,7 +3392,7 @@ function writeStudent(b){
   drawPeerFb();
 }
 /* ⚡ Xong sớm L2+: viết mở bài (content ladder.early) */
-function earlyBox(stu){const E=C.ladder.early;return `<details class="card"${stu&&MINE[E.field||"early"]?" open":""}><summary><b>${esc(E.task)}</b> (bấm để mở)</summary>${tpl(E.frame,1)}
+function earlyBox(stu){const E=C.ladder.early;return `<details class="card early"><summary><b>${esc(E.task)}</b> (bấm để mở)</summary>${tpl(E.frame,1)}
    ${stu?field(E.field||"early",E.field==="concl"?"Kết bài của em (1–2 câu)":"Mở bài của em (2 câu)",{area:true,count:true}):""}<details><summary class="small"><b>👀 ${E.field==="concl"?"Kết bài mẫu":"Mở bài mẫu"}</b>${stu?" (viết xong rồi mới mở)":""}</summary><p><i>${hlConn(esc(E.example))}</i></p></details></details>`}
 function drawPeerFb(){const el=$("#peerfb");if(!el)return;const fr=prow().filter(r=>r.peer_name===ME&&r.name!==ME);
   const h=fr.map(r=>`<div class="fbbox" style="background:var(--Ebg)"><span style="font-size:1.4em">🤝</span><div><b>Bạn ${esc(r.name)} nhận xét bài em</b><div class="small">${C.peer.map((p,i)=>`${r["peer_"+(i+1)]==="Có"?"✓":r["peer_"+(i+1)]==="Chưa"?"✗":"·"} ${esc(p[0])}`).join(" · ")}</div>${r.peer_best?`<div>★ ${esc(r.peer_best)}</div>`:""}${r.peer_fix?`<div>✎ ${esc(r.peer_fix)}</div>`:""}</div></div>`).join("");
@@ -3444,8 +3461,8 @@ function bindSpotModels(b){b.querySelectorAll("button[data-m]").forEach(x=>x.onc
   box.innerHTML=on?`<div class="card tint"><p class="para">${para(C[x.dataset.m])}</p><p class="small muted">bấm 1 câu để ẩn / hiện câu đó</p></div>`:"";box.querySelectorAll(".s").forEach(s=>{s.style.cursor="pointer";s.onclick=()=>s.classList.toggle("off")})})}
 const hideTag=()=>`<span class="ahide" role="button" tabindex="0" title="Ẩn đáp án câu này">🙈 ẩn</span>`;
 /* ⚡ Xong sớm có bối cảnh + ô làm bài + mẫu (mở sau khi viết) */
-function earlyTask(E,stu){return `<div class="card" style="border:2px dashed var(--X)"><h2 style="margin:0 0 4px">${esc(E.task)}</h2><p class="small" style="margin:2px 0">${esc(E.context)}</p><p class="small" style="margin:2px 0"><b>Yêu cầu:</b> ${esc(E.need)}</p>${E.start?`<p class="small" style="margin:4px 0 0"><b>Gợi ý mở câu</b></p>${tpl(E.start,1)}`:""}
-   ${stu?field(E.field,"Câu trả lời của em",{area:true,count:true}):""}${E.sample?`<details><summary class="small"><b>👀 Câu mẫu</b>${stu?" (viết xong rồi mới mở)":""}</summary><p style="margin:4px 0"><i>${hlConn(esc(E.sample))}</i></p></details>`:""}</div>`}
+function earlyTask(E,stu,fold){return `${fold?`<details class="card early" style="border:2px dashed var(--X);padding:8px 14px"><summary><b>${esc(E.task)}</b> <span class="small muted">(bấm để mở)</span></summary>`:`<div class="card" style="border:2px dashed var(--X)"><h2 style="margin:0 0 4px">${esc(E.task)}</h2>`}<p class="small" style="margin:2px 0">${esc(E.context)}</p><p class="small" style="margin:2px 0"><b>Yêu cầu:</b> ${esc(E.need)}</p>${E.start?`<p class="small" style="margin:4px 0 0"><b>Gợi ý mở câu</b></p>${tpl(E.start,1)}`:""}
+   ${stu?field(E.field,"Câu trả lời của em",{area:true,count:true}):""}${E.sample?`<details><summary class="small"><b>👀 Câu mẫu</b>${stu?" (viết xong rồi mới mở)":""}</summary><p style="margin:4px 0"><i>${hlConn(esc(E.sample))}</i></p></details>`:""}${fold?"</details>":"</div>"}`}
 function vdrillGame(b,stu){const V=C.vdrill,bank=V.order.map(i=>C.vocab[i].en),ans=i=>C.vocab[V.sents[i][1]].en,show=revealed("vdrill");
   const blank=(t,i)=>{const at0=t.indexOf("___")===0,a=at0?capF(ans(i)):ans(i);return esc(t).replace("___",stu?`<select data-vd="${i}" aria-label="Chỗ trống ${i+1}" style="width:auto;display:inline-block;padding:2px 8px;border-radius:10px"><option value="">(${i+1}) ……</option>${bank.map(w=>`<option${MINE["vd_"+i]===w?" selected":""}>${esc(w)}</option>`).join("")}</select>`:`<b class="vdk" data-k="${esc(a)}">${show?`<span class="tE">${esc(a)}</span>`:"________"}</b>`)};
   b.innerHTML=`<div class="eyebrow">Drill từ vựng <span class="time">${screenMeta("vdrill")[2]}'</span></div><h1>${esc(V.title)}</h1>
@@ -3470,10 +3487,10 @@ function pmodelView(b){const T=C.pmodel,cards=C.peelTheory.cards,F=C.frames.one;
 function openwView(b,stu){const O=C.openw;
   b.innerHTML=`<div class="eyebrow">Viết từng câu · mở bài <span class="time">${screenMeta("openw")[2]}'</span></div><h1>${esc(O.title)}</h1>${topicBox()}
    ${slotCards(O.slots.map(x=>Object.assign({chip:"N"},x)),stu,"op_")}${stu?slotPreview("openp","Mở bài của em (máy tự ghép)"):`<div class="card tint"><h2>Mở bài của lớp <span class="small muted" id="owc"></span></h2><div class="stack" id="owl"></div></div>`}
-   ${typeof O.early==="object"?earlyTask(O.early,stu):fast(esc(O.early))}`;
+   ${typeof O.early==="object"?earlyTask(O.early,stu,true):fast(esc(O.early))}`;
   if(stu){bindFields(b);bindSlots(b,O.slots,"op_","openp")}}
 function openwLive(){const el=$("#owl");if(!el)return;const rs=prow().filter(r=>String(r.openp||"").trim());$("#owc").textContent=`· ${rs.length}/${prow().length} bạn đã viết`;
-  const h=rs.map((r,i)=>`<div class="card"><b class="small">${esc(anon?"HV "+(i+1):r.name)}${isDone(r,"openw")?" ✓":""}</b> <span class="small muted">· ${wc(r.openp)} từ</span><br>${hlConn(esc(r.openp))}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}
+  const h=rs.map((r,i)=>`<div class="card"><b class="small">${esc(anon?"HV "+(i+1):r.name)}${isDone(r,"openw")?" ✓":""}</b> <span class="small muted">· ${wc(r.openp)} từ</span><br>${hlConn(esc(r.openp))}${fbHTML(r,"openw")}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}
 /* ---------- L2+: kết bài + ghép bài hoàn chỉnh ---------- */
 function essayParts(m){return C.essay.parts.map(([scr,lab,f])=>({scr,lab,t:f==="@wedo"?["P","E","Ex","L"].map(k=>String(m["wd_"+k]||"").trim()).filter(Boolean).join(" "):String(m[f]||"").trim()}))}
 const essayText=m=>essayParts(m).map(p=>p.t).filter(Boolean).join("\n\n");
@@ -3487,7 +3504,7 @@ function essayView(b,stu){const E=C.essay;
     ${stu?`<div class="card">${E.cue?`<p class="small"><b>🔑 Từ gợi ý:</b> ${esc(E.cue)}</p>`:""}${field("concl","① Kết bài của em (1–2 câu)",{area:true,count:true})}</div>`:`<div class="card tint"><h2>Số từ cả bài của lớp <span class="small muted">· mục tiêu ≥ 250</span></h2><div id="est"></div></div>`}</div>
    ${stu?`<div class="card" id="essbox"></div>`:""}
    <details class="card"><summary><b>📄 Bài mẫu hoàn chỉnh</b> <span class="small muted">(${wc(modelEssay())} từ — bấm để mở${stu?"; ghép xong bài của em rồi mới mở":""})</span></summary>${essayHTML(modelEssayParts())}</details>
-   ${fast(esc(E.early))}`;
+   ${fastFold(esc(E.early))}`;
   if(!stu)return;bindFields(b);
   const box=$("#essbox");let armed=false;
   const draw=()=>{const txt=essayText(MINE),ed=MINE.essay_ed==="1";
@@ -3569,7 +3586,7 @@ function pGo(id,noSync){if(!id||!okScr(id))return;if(id!=="write")WTIER="all";cu
 let lastLocalTimer=0,lastLocalQuiz=0;
 function takeAll(d){ROWS=d;PRES=d.presence||[];const rows=d.rows.map(r=>{const o=Object.assign({},r,{name:String(r["Tên"])});LONGF.forEach(k=>{o[k+"_wc"]=wc(r[k])});return o});
   const st=d.state||{};let spotText={};if(st.spot&&st.spot.name){const r=d.rows.find(x=>String(x["Tên"])===st.spot.name);if(r)spotText={name:st.spot.name,field:st.spot.field,text:String(r[st.spot.field]||"")}}
-  takePub({rows,state:st,now:d.now,spotText})}
+  takePub({rows:keepSent(rows),state:st,now:d.now,spotText})}
 function pollPresent(){call("api_all",L,CL,PIN).then(d=>{const t=TIMER,q=QUIZ;takeAll(d);if($("#ld"))pGo(d.state.step||"intro",true);try{gateCount(cur)}catch(e){}if(Date.now()-lastLocalTimer<6000)TIMER=t;if(Date.now()-lastLocalQuiz<6000)QUIZ=q;
   const j=$("#joined");if(j)j.textContent=prow().length;drawPeople();const f=PV_LIVE[cur];if(f)f($("#board"));drawDrawer()}).catch(()=>{}).finally(()=>{clearTimeout(pollT);pollT=setTimeout(pollPresent,cur==="exit"&&QUIZ&&QUIZ.open?2000:4000)})}
 const HOST_URL=["https:","","mshoanchau.github.io","peel-lab",""].join("/");
@@ -3593,8 +3610,8 @@ function wordDiff(a,b){const A=String(a||"").replace(/\s+/g," ").trim().split(" 
   const out=[];ops.forEach(([t,w])=>{const last=out[out.length-1];if(last&&last[0]===t)last[1].push(w);else out.push([t,[w]])});
   return out.map(([t,ws])=>{const x=esc(ws.join(" "));return t==="="?x:t==="-"?`<del class="dl">${x}</del>`:`<ins class="in">${x}</ins>`}).join(" ")}
 const SPOT_TAGS=["P","E","Ex","L","✗ lặp ý","✗ thiếu ví dụ cụ thể","✗ chưa trả lời đề"];
-function spotField(step,r){if(C.body&&C.body[step])return C.body[step].field;if(step==="before")return"before";if(step==="openw")return"openp";if(step==="essay")return r.essay_full||r.essay_full_wc?"essay_full":null;if(step==="circular")return"circ_fix";if(step==="exit")return"hw";
-  if(step==="write"||step==="peer"||step==="spot"){if(r.essay_full||r.essay_full_wc)return"essay_full";if(r.b2p||r.b2p_wc)return"b2p";if(r.b1p||r.b1p_wc)return"b1p"}if(step==="write"||step==="peer"||step==="spot")return r.para2||r.para2_wc?"para2":(r.para||r.para_wc?"para":null);return null}
+function spotField(step,r){if(step==="write"&&cur==="write"&&(r.para2||r.para2_wc))return"para2";if(C.body&&C.body[step])return C.body[step].field;if(step==="before")return"before";if(step==="openw")return"openp";if(step==="essay")return r.essay_full||r.essay_full_wc?"essay_full":null;if(step==="circular")return"circ_fix";if(step==="exit")return"hw";
+  if(step==="write"||step==="peer"||step==="spot"){if(r.essay_full||r.essay_full_wc)return"essay_full";if(r.b2p||r.b2p_wc)return"b2p";if(r.para2||r.para2_wc)return"para2";if(r.b1p||r.b1p_wc)return"b1p"}if(step==="write"||step==="peer"||step==="spot")return r.para2||r.para2_wc?"para2":(r.para||r.para_wc?"para":null);return null}
 function pickForSpot(r,step){const f=spotField(step,r);if(!f)return;if(cur!=="spot")SPOTBACK=cur;call("api_setState",L,CL,PIN,{spot:{name:r.name,field:f,step:step==="spot"?"write":step},step:"spot"}).catch(()=>{});
   if(PUB&&PUB.state)PUB.state.spot={name:r.name,field:f,step};PUB.spotText={name:r.name,field:f,text:String(r[f]||"")};pGo("spot",true)}
 let SPOTK="",SPOTTAGS={};const SPOTDONE=new Set();
@@ -3612,26 +3629,28 @@ function spotTeacher(b){
     b.querySelectorAll("[data-pk]").forEach(x=>x.onclick=()=>pickForSpot(cands[+x.dataset.pk],"write"));
     bindSpotModels(b);return}
   const sents=splitSentences(sp.text);
+  /* đã sửa bài này rồi thì sửa tiếp trên bản đó, không mất chỗ sửa cũ */
+  const stp=spotStep(sp.field);
+  const r0=prow().find(x=>x.name===sp.name)||{},s0=sugParse(r0["sug_"+stp]),old=s0&&s0.b===sp.text&&s0.e?s0:null;
   b.innerHTML=`<div class="eyebrow">Chữa bài trực tiếp · ${wc(sp.text)} từ</div><h1>Bài của ${who||"…"}</h1>
    <div class="actions"><button class="btn" id="sm1" type="button">🏷 Gắn nhãn từng câu</button><button class="btn ghost" id="sm2" type="button">✎ Sửa trực tiếp</button><button class="btn ghost" id="sm3" type="button">👀 Xem chỗ sửa</button><button class="btn ghost" id="ssend" type="button">💾 Gửi bản sửa cho học viên</button><button class="btn ghost" id="sother" type="button">↺ Chọn bài khác</button><button class="btn" id="snext" type="button">Bài tiếp →</button><span class="small" id="smsg"></span></div>
    <div class="actions small" id="squeue">${spotQueue(sp.name)}</div>
    <div id="spane1" class="stack">${sents.map((t,i)=>`<div class="sent" data-si="${i}"><span class="n">${i+1}</span><span style="font-size:1.12em">${hlConn(esc(t))}</span><span class="picks">${SPOT_TAGS.map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</span></div>`).join("")}</div>
-   <div id="spane2" hidden><p class="small muted">Sửa ngay trong khung — cả lớp nhìn theo. Xong bấm “Xem chỗ sửa”.</p><textarea id="sedit" class="big" style="font-size:1.12em">${esc(sp.text)}</textarea></div>
+   <div id="spane2" hidden><p class="small muted">Sửa ngay trong khung — cả lớp nhìn theo. Xong bấm “Xem chỗ sửa”.</p><textarea id="sedit" class="big" style="font-size:1.12em">${esc(old?old.e:sp.text)}</textarea></div>
    <div id="spane3" hidden class="card" style="font-size:1.15em;line-height:1.9"></div>
    <div class="legend"><span><del class="dl">gạch đỏ</del> = bỏ</span><span><ins class="in">xanh</ins> = cô thêm</span><span>Chữ tím gạch chân = từ nối</span></div>
    <div class="actions">${SPOTM().map(m=>`<button class="btn ghost" data-m="${m[0]}" type="button">${esc(m[1])}</button>`).join("")}</div><div id="mdl"></div>`;
   const tags=SPOTTAGS[SPOTK]||(SPOTTAGS[SPOTK]={});
   b.querySelectorAll("#spane1 .sent").forEach(row=>{const i=row.dataset.si;row.querySelectorAll("button").forEach(x=>{if((tags[i]||[]).includes(x.dataset.v))x.classList.add("on");
     x.onclick=()=>{const a=tags[i]||(tags[i]=[]);const k=a.indexOf(x.dataset.v);if(k>=0)a.splice(k,1);else a.push(x.dataset.v);x.classList.toggle("on",k<0);row.classList.toggle("wrong",a.some(v=>v.startsWith("✗")))}});row.classList.toggle("wrong",(tags[i]||[]).some(v=>v.startsWith("✗")))});
-  const mode=n=>{[1,2,3].forEach(k=>{$("#spane"+k).hidden=k!==n;$("#sm"+k).classList.toggle("ghost",k!==n)});if(n===3)$("#spane3").innerHTML=`<p>${wordDiff(sp.text,$("#sedit").value)}</p>`};
+  const mode=n=>{[1,2,3].forEach(k=>{$("#spane"+k).hidden=k!==n;$("#sm"+k).classList.toggle("ghost",k!==n)});if(n===3)$("#spane3").innerHTML=`<p>${sugHTML(sp.text,$("#sedit").value)}</p>`};
   $("#sm1").onclick=()=>mode(1);$("#sm2").onclick=()=>mode(2);$("#sm3").onclick=()=>mode(3);
   const nx=$("#snext");if(nx)nx.onclick=()=>{const C2=spotCands(),i=C2.findIndex(r=>r.name===sp.name);const nxt=C2.slice(i+1).concat(C2.slice(0,i+1)).find(r=>r.name!==sp.name&&!spotIsDone(r))||C2.slice(i+1).concat(C2.slice(0,i)).find(r=>r.name!==sp.name);if(nxt)pickForSpot(nxt,"write");else $("#smsg").textContent="Đã chữa hết bài của lớp ✓"};bindQueue(b);
   $("#sother").onclick=()=>{call("api_setState",L,CL,PIN,{spot:null}).catch(()=>{});PUB.spotText={};if(PUB.state)PUB.state.spot=null;spotTeacher(b)};
   $("#ssend").onclick=()=>{const fixed=$("#sedit").value.trim();const lab=sents.map((t,i)=>(tags[i]||[]).length?`Câu ${i+1}: ${tags[i].join(", ")}`:"").filter(Boolean).join("\n");
-    const msg=[lab?"Cô gắn nhãn:\n"+lab:"",fixed&&fixed!==sp.text.trim()?"Bản cô sửa:\n"+fixed:""].filter(Boolean).join("\n\n");
-    if(!msg){$("#smsg").textContent="Chưa có nhãn hay chỗ sửa nào.";return}
-    const stp=xSpot()?({openp:"openw",b1p:"body1",b2p:"body2",essay_full:"essay",hw:"exit"}[sp.field]||SPOTBACK):st.step&&SCREENS.includes(st.step)&&st.step!=="spot"?st.step:"write";
-    call("api_teacherSave",L,CL,PIN,sp.name,{["fb_"+stp]:msg,["fix_"+sp.field]:fixed}).then(()=>{SPOTDONE.add(sp.name);$("#smsg").textContent="✓ Đã gửi cho "+sp.name+" — bấm “Bài tiếp →” để chữa bài kế";const q=$("#squeue");if(q)q.innerHTML=spotQueue(sp.name);bindQueue(b)}).catch(e=>{$("#smsg").textContent="Chưa gửi được: "+e.message})};
+    const ed=fixed&&fixed!==sp.text.trim();if(!lab&&!ed){$("#smsg").textContent="Chưa có nhãn hay chỗ sửa nào.";return}
+    const pt={["fix_"+sp.field]:fixed.split(HL_A).join("").split(HL_B).join("")};if(lab)pt["fb_"+stp]="Cô gắn nhãn:\n"+lab;if(ed)pt["sug_"+stp]=JSON.stringify({f:sp.field,b:sp.text,e:fixed,c:old&&old.c||""});
+    call("api_teacherSave",L,CL,PIN,sp.name,pt).then(()=>{SPOTDONE.add(sp.name);sentNow(sp.name,pt);mode(3);$("#spane3").innerHTML=`<p class="small muted">Đã gửi, học viên thấy như sau:</p>${fbHTML(pt,stp)}`;$("#smsg").textContent="✓ Đã gửi cho "+sp.name+" — bấm “Bài tiếp →” để chữa bài kế";const q=$("#squeue");if(q)q.innerHTML=spotQueue(sp.name);bindQueue(b)}).catch(e=>{$("#smsg").textContent="Chưa gửi được: "+e.message})};
   bindSpotModels(b);
 }
 function spotTeacherLive(b){const sp=(PUB&&PUB.spotText)||{};const k=sp.name+"|"+sp.field+"|"+(sp.text||"").length;if(k!==SPOTK&&!(document.activeElement&&document.activeElement.id==="sedit"))spotTeacher(b)}
@@ -3768,7 +3787,7 @@ const ANS={
    const b3=`<b>${TBN("3")} · Đoạn 2 luận điểm · ${wc(r.para2)} từ</b>\n`+(r.para2?hlConn(esc(r.para2)):'<span class="muted">(chưa viết)</span>')+(r.para?`\n<b>⚡ Đoạn 1 luận điểm · ${wc(r.para)} từ</b>\n${hlConn(esc(r.para))}`:"")+(r.early?`\n<b>⚡ Mở bài · ${wc(r.early)} từ</b>\n${hlConn(esc(r.early))}`:"");
    return WTIER==="1"?b1:WTIER==="2"?b2:WTIER==="3"?b3:[...(HAS1()?[b1]:[]),b2,b3].join("\n\n")},
  peer:r=>r.peer_name?`Chấm bài: <b>${esc(r.peer_name)}</b> · ${C.peer.map((p,i)=>r["peer_"+(i+1)]==="Có"?"✓":"·").join("")}\n★ ${esc(r.peer_best||"")}\n✎ ${esc(r.peer_fix||"")}`:"",
- spot:r=>esc(r.essay_full||r.b2p||r.b1p||r.para2||r.para||""),
+ spot:r=>esc(r.essay_full||r.b2p||r.para2||r.b1p||r.para||""),
  vdrill:r=>{const V=C.vdrill;if(!V)return "";const ve=V.early&&V.early.field&&r[V.early.field]?`\n<b>⚡</b> ${hlConn(esc(r[V.early.field]))}`:"";const w=V.sents.map((s,i)=>[i,r["vd_"+i],C.vocab[s[1]].en]).filter(x=>x[1]&&x[1]!==x[2]);const f=V.sents.filter((s,i)=>r["vd_"+i]).length;return f?`<b>${r.vdrill_score!==undefined&&r.vdrill_score!==""?r.vdrill_score+"/"+V.sents.length:f+"/"+V.sents.length+" đã điền"}</b>`+(w.length?"\nSai: "+w.map(x=>`(${x[0]+1}) ${esc(x[1])} → <b class="ok">${esc(x[2])}</b>`).join(" · "):"")+ve:ve.slice(1)},
  openw:r=>{const ef=C.openw&&C.openw.early&&C.openw.early.field,ex=ef&&r[ef]?`\n<b>⚡</b> ${hlConn(esc(r[ef]))}`:"";return r.openp?`<b>${wc(r.openp)} từ</b>\n${hlConn(esc(r.openp))}${ex}`:ex.slice(1)},
  essay:r=>{const t=essayOf(r);return t?`<b>Cả bài · ${wc(t)} từ</b>${r.concl?"":" · <span class=\"muted\">chưa viết kết bài</span>"}\n${hlConn(esc(t))}`:""},
@@ -3776,7 +3795,12 @@ const ANS={
  exit:r=>{const sc=quizScores().find(x=>x[0]===r.name);return[sc?`Quiz: <b>${sc[1]} điểm</b>`:"",r.hw?`BTVN: ${wc(r.hw)} từ\n${esc(r.hw)}`:""].filter(Boolean).join("\n")}
 };
 function ansCard2(r){if(!(r.card_why||r.card_who))return "";return `<b>${esc((C.stories.find(s=>s.id===r.card_story)||{}).name||"")}</b> ${esc(sideLab(r.card_side))}\nWHO: ${esc(r.card_who||"")}\nWHY: ${esc(r.card_why||"")}\n${r.card_how?ELAB()+": "+esc(r.card_how):"EX: "+esc(r.card_ex||"")}\nFIX: ${esc(r.card_fix||"")}`}
-const FBQ=["👍 Tốt lắm!","✎ Thêm VÌ SAO (E)","✎ Ví dụ cần cụ thể hơn","✎ Câu cuối quay lại đề"];
+const FBQ=[["👍","👍 Tốt lắm!"],["+ Vì sao","✎ Thêm VÌ SAO (E)"],["+ Ví dụ","✎ Ví dụ cần cụ thể hơn"],["+ Câu cuối","✎ Câu cuối quay lại đề"]];
+/* vừa gửi xong: ghi luôn vào bài đang hiện, không chờ lần cập nhật sau */
+/* mạng chậm: lần tải cũ về sau khi gửi không được xoá mất bản vừa gửi */
+const SENT={};
+function keepSent(rows){rows.forEach(r=>{const s=SENT[r.name];if(s)Object.keys(s).forEach(k=>{if(Date.now()-s[k].t>30000||String(r[k]||"")===s[k].v)delete s[k];else r[k]=s[k].v})});return rows}
+function sentNow(name,patch){const s=SENT[name]||(SENT[name]={});Object.keys(patch).forEach(k=>{s[k]={v:patch[k],t:Date.now()}});const r=prow().find(x=>x.name===name);if(r)Object.assign(r,patch);if(DR==="ans")drawDrawer();if(cur!=="spot"&&PV_LIVE[cur])PV_LIVE[cur]($("#board"))}
 function drawDrawer(force){
   if(!DR)return;const body=$("#dbody");
   if(DR==="mng"){if(force||!body.querySelector("#mngok"))drawManage(body);return}
@@ -3792,22 +3816,22 @@ function drawDrawer(force){
   const seen=new Set(),typing=!!(document.activeElement&&list.contains(document.activeElement)),keepTop=body.scrollTop;
   order.forEach((r,i)=>{const key=r.name;seen.add(key);let c=list.querySelector(`[data-n="${CSS.escape(key)}"]`);
     if(!c){c=document.createElement("div");c.className="acard";c.dataset.n=key;
-      c.innerHTML=`<div class="top"><b class="who"></b><span class="pill st"></span><button class="tbtn sugbtn" type="button" title="Sửa trực tiếp trên bài: highlight, gạch, thêm từ — HS thấy như chế độ Suggesting của Google Docs" style="margin-left:auto;padding:2px 10px">✍️ Sửa kiểu Docs</button><button class="tbtn pickspot" type="button" title="Chiếu bài này lên để chữa" style="padding:2px 10px">📌 Chữa</button><button class="tbtn zoom" type="button" title="Phóng to" style="padding:2px 10px">⤢</button></div><div class="ans"></div>
-        <div class="fb">${FBQ.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q.split(" ")[0])}</button>`).join("")}<input type="text" placeholder="Nhận xét cho ${esc(key)}…" aria-label="Nhận xét"><button type="button" class="send">Gửi</button></div><span class="sent"></span>`;
+      c.innerHTML=`<div class="top"><b class="who"></b><span class="pill st"></span><button class="tbtn sugbtn" type="button" title="Sửa trực tiếp trên bài: highlight, gạch, thêm từ — HS thấy như chế độ Suggesting của Google Docs" style="margin-left:auto;padding:2px 10px">✍️ Sửa kiểu Docs</button><button class="tbtn pickspot" type="button" title="Chiếu bài này lên để chữa" style="padding:2px 10px">📌 Chữa</button><button class="tbtn zoom" type="button" title="Phóng to" style="padding:2px 10px">⤢</button></div><div class="ans"></div><div class="fbs stack"></div>
+        <div class="fb">${FBQ.map(q=>`<button type="button" data-q="${esc(q[1])}" title="${esc(q[1])}">${esc(q[0])}</button>`).join("")}<input type="text" placeholder="Nhận xét cho ${esc(key)}…" aria-label="Nhận xét"><button type="button" class="send">Gửi</button></div><span class="sent"></span>`;
       const inp=c.querySelector("input");
       c.querySelectorAll("[data-q]").forEach(x=>x.onclick=()=>{inp.value=(inp.value?inp.value+" ":"")+x.dataset.q;inp.focus()});
-      const send=()=>{const v=inp.value.trim();call("api_teacherSave",L,CL,PIN,key,{["fb_"+cur]:v}).then(()=>{c.querySelector(".sent").textContent=v?"💬 Đã gửi: "+v:"Đã xoá nhận xét";inp.value=""}).catch(e=>{c.querySelector(".sent").textContent="Chưa gửi được: "+e.message})};
+      const send=()=>{const v=inp.value.trim();call("api_teacherSave",L,CL,PIN,key,{["fb_"+step]:v}).then(()=>{c.querySelector(".sent").textContent=v?"✓ Đã gửi":"Đã xoá nhận xét";inp.value="";sentNow(key,{["fb_"+step]:v})}).catch(e=>{c.querySelector(".sent").textContent="Chưa gửi được: "+e.message})};
       c.querySelector(".send").onclick=send;inp.onkeydown=e=>{if(e.key==="Enter")send()};
-      c.querySelector(".zoom").onclick=()=>zoomAns(c);c.querySelector(".pickspot").onclick=()=>{const rr=prow().find(x=>x.name===key);if(rr)pickForSpot(rr,cur)};
-      c.querySelector(".sugbtn").onclick=()=>{const rr=prow().find(x=>x.name===key);if(rr)openSuggest(rr,cur)};list.appendChild(c)}
+      c.querySelector(".zoom").onclick=()=>zoomAns(c);c.querySelector(".pickspot").onclick=()=>{const rr=prow().find(x=>x.name===key);if(rr)pickForSpot(rr,step)};
+      c.querySelector(".sugbtn").onclick=()=>{const rr=prow().find(x=>x.name===key);if(rr)openSuggest(rr,fbStep(rr,step))};list.appendChild(c)}
     c.querySelector(".pickspot").hidden=!spotField(step,r)||!String(r[spotField(step,r)]||"").trim();
-    {const sf=sugField(step,r);c.querySelector(".sugbtn").hidden=!sf||!sugBase(step,r,sf).trim();c.querySelector(".sugbtn").textContent=r["sug_"+step]?"✍️ Sửa tiếp":"✍️ Sửa kiểu Docs"}
+    {const sf=sugField(step,r);c.querySelector(".sugbtn").hidden=!sf||!sugBase(step,r,sf).trim();c.querySelector(".sugbtn").textContent=r["sug_"+fbStep(r,step)]?"✍️ Sửa tiếp":"✍️ Sửa kiểu Docs"}
     if(!typing&&list.children[i]!==c)list.insertBefore(c,list.children[i]||null);
     const done=isDone(r,step);c.classList.toggle("done",done);
     c.querySelector(".who").textContent=nm(r,i);
     const st=c.querySelector(".st");st.className="pill st "+(sub?(done?"g":"n"):"n");st.textContent=sub?(done?"Đã nộp":"Đang làm"):"";
     const a=fn(r)||'<span class="muted">(chưa có bài)</span>';const ans=c.querySelector(".ans");if(ans._h!==a){ans._h=a;ans.innerHTML=a}
-    const fb=r["fb_"+step];const se=c.querySelector(".sent");if(fb&&!se.textContent)se.textContent="💬 "+fb});
+    const fe=c.querySelector(".fbs"),fh=fbAll(r,step);if(fe._h!==fh){fe._h=fh;fe.innerHTML=fh?`<span class="small muted">Đã gửi, ${esc(nm(r,i))} thấy như sau:</span>${fh}`:""}});
   list.querySelectorAll(".acard").forEach(c=>{if(!seen.has(c.dataset.n)&&!c.contains(document.activeElement))c.remove()});if(body.scrollTop!==keepTop)body.scrollTop=keepTop;
   const dc=$("#donec");if(dc)dc.textContent=sub?`· ${doneN}/${rows.length}`:"";
 }
@@ -3827,23 +3851,31 @@ function sugHTML(base,edited){const A=String(base||"").replace(/\s+/g," ").trim(
   return g.map(([t,ws,h])=>{let x=esc(ws.join(" "));if(t==="-")return`<del class="dl">${x}</del>`;if(t==="+")x=`<ins class="in">${x}</ins>`;return h?`<mark class="hlm">${x}</mark>`:x}).join(" ")}
 function sugLegend(){return `<div class="legend small"><span><mark class="hlm">vàng</mark> = cô lưu ý</span><span><del class="dl">gạch đỏ</del> = bỏ</span><span><ins class="in">xanh</ins> = cô thêm / sửa</span></div>`}
 function sugParse(v){try{return JSON.parse(v)}catch(e){return null}}
+/* khung kéo to nhỏ được: kéo nút ⇲ ở góc, hoặc phóng hết màn hình; nhớ cỡ cho lần sau. w, h = cỡ ban đầu */
+function sizable(m,card,key,w,h){const z=Object.assign({w,h,max:false},LS.get(key,{})),bt=card.querySelector("[data-szmax]"),hd=card.querySelector(".szh");
+  const put=()=>{const W=innerWidth,H=innerHeight;m.style.padding=z.max?"0":"";card.classList.toggle("max",z.max);card.style.width=(z.max?W:Math.min(W-24,Math.max(Math.min(520,W-24),z.w)))+"px";card.style.height=(z.max?H:Math.min(H-24,Math.max(Math.min(420,H-24),z.h)))+"px";card.style.borderRadius=z.max?"0":"";bt.textContent=z.max?"↙ Thu nhỏ lại":"⛶ Hết màn hình"};
+  const keep=()=>LS.set(key,z);bt.onclick=()=>{z.max=!z.max;put();keep()};
+  /* khung nằm giữa màn nên kéo 1 phía thì 2 phía cùng nở */
+  hd.onpointerdown=e=>{e.preventDefault();hd.setPointerCapture(e.pointerId);const b=card.getBoundingClientRect(),x=e.clientX,y=e.clientY;hd.onpointermove=v=>{z.w=Math.min(innerWidth-24,b.width+2*(v.clientX-x));z.h=Math.min(innerHeight-24,b.height+2*(v.clientY-y));put()};hd.onpointerup=hd.onpointercancel=()=>{hd.onpointermove=null;keep()}};
+  const rs=()=>{if(m.isConnected)put();else removeEventListener("resize",rs)};addEventListener("resize",rs);put()}
 function openSuggest(r,step){const f=sugField(step,r);if(!f)return;const base=sugBase(step,r,f);const old=sugParse(r["sug_"+step]);const start=old&&old.b===base?old.e:base;
   const m=document.createElement("div");m.className="modal";
-  m.innerHTML=`<div class="card" style="font-size:1em;max-width:1100px;width:100%"><div class="actions"><h2 style="font-size:1.3em">✍️ Sửa trực tiếp bài của ${esc(r.name)} <span class="muted small">· ${esc(screenMeta(step)[1])}</span></h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
-   <p class="small muted">Sửa thẳng trong khung trái như sửa văn bản (xoá, gõ thêm, viết lại). Bôi đen 1 đoạn rồi bấm 🖍 để highlight. Khung phải là bản HS sẽ thấy — giống chế độ Suggesting của Google Docs.</p>
-   <div class="grid2"><div class="stack"><div class="actions"><button class="btn ghost" id="sgh" type="button">🖍 Highlight chỗ đang chọn</button><button class="btn ghost" id="sgu" type="button">Bỏ highlight</button><button class="btn ghost" id="sgr" type="button">↺ Về bài gốc</button></div>
-     <textarea id="sgt" class="big" style="min-height:260px;font-size:1.05em">${esc(start)}</textarea>
+  m.innerHTML=`<div class="card szc" style="font-size:1em"><div class="actions"><h2 style="font-size:1.3em">✍️ Sửa trực tiếp bài của ${esc(r.name)} <span class="muted small">· ${esc(screenMeta(step)[1])}</span></h2><button class="btn ghost" type="button" data-szmax style="margin-left:auto"></button><button class="btn ghost" type="button" data-mclose>Đóng ✕</button></div>
+   <p class="small muted" style="margin:0">Sửa thẳng ở khung trái. Bôi đen 1 đoạn rồi bấm 🖍 để highlight. Khung phải là bản HS sẽ thấy.</p>
+   <div class="szg"><div class="stack"><div class="actions"><button class="btn ghost" id="sgh" type="button">🖍 Highlight chỗ đang chọn</button><button class="btn ghost" id="sgu" type="button">Bỏ highlight</button><button class="btn ghost" id="sgr" type="button">↺ Về bài gốc</button></div>
+     <textarea id="sgt" class="big" style="font-size:1.05em">${esc(start)}</textarea>
      <input type="text" id="sgc" placeholder="Nhận xét chung (không bắt buộc)" value="${esc(old&&old.b===base?old.c||"":"")}"></div>
-    <div class="card tint"><b>HS sẽ thấy</b><p id="sgp" style="line-height:1.9;font-size:1.05em"></p>${sugLegend()}</div></div>
-   <div class="actions"><button class="btn" id="sgs" type="button">💾 Gửi bản sửa cho ${esc(r.name)}</button><button class="btn ghost" id="sgx" type="button">Xoá bản sửa đã gửi</button><span class="small" id="sgm"></span></div></div>`;
-  document.body.appendChild(m);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const upd=()=>{pv.innerHTML=sugHTML(base,ta.value)};upd();ta.oninput=upd;
+    <div class="card tint" style="font-size:1.05em;max-height:none"><b>HS sẽ thấy</b><div id="sgp"></div></div></div>
+   <div class="actions"><button class="btn" id="sgs" type="button">💾 Gửi bản sửa cho ${esc(r.name)}</button><button class="btn ghost" id="sgx" type="button">Xoá bản sửa đã gửi</button><span class="small" id="sgm"></span><span class="szh" title="Kéo để phóng to, thu nhỏ khung">⇲ Kéo to nhỏ</span></div></div>`;
+  document.body.appendChild(m);sizable(m,m.querySelector(".szc"),"sgsize",1100,680);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const ci=m.querySelector("#sgc"),pack=()=>JSON.stringify({f,b:base,e:ta.value,c:ci.value.trim()}),upd=()=>{pv.innerHTML=fbHTML({["sug_"+step]:pack()},step)};upd();ta.oninput=upd;ci.oninput=upd;
   m.querySelector("#sgh").onclick=()=>{const a=ta.selectionStart,b=ta.selectionEnd;if(a===b)return;ta.value=ta.value.slice(0,a)+HL_A+ta.value.slice(a,b)+HL_B+ta.value.slice(b);ta.focus();ta.setSelectionRange(b+2,b+2);upd()};
   m.querySelector("#sgu").onclick=()=>{ta.value=ta.value.split(HL_A).join("").split(HL_B).join("");upd()};
   m.querySelector("#sgr").onclick=()=>{ta.value=base;upd()};
   const save=v=>call("api_teacherSave",L,CL,PIN,r.name,{["sug_"+step]:v});
-  m.querySelector("#sgs").onclick=()=>{const c=m.querySelector("#sgc").value.trim();save(JSON.stringify({f,b:base,e:ta.value,c})).then(()=>{m.querySelector("#sgm").textContent="✓ Đã gửi — HS thấy ngay trên máy";r["sug_"+step]="1";drawDrawer()}).catch(e=>{m.querySelector("#sgm").textContent="Chưa gửi được: "+e.message})};
-  m.querySelector("#sgx").onclick=()=>{save("").then(()=>{m.querySelector("#sgm").textContent="Đã xoá bản sửa"})};
-  m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()}}
+  m.querySelector("#sgs").onclick=()=>{const v=pack(),bt=m.querySelector("#sgs");bt.disabled=true;m.querySelector("#sgm").textContent="Đang gửi…";save(v).then(()=>{sentNow(r.name,{["sug_"+step]:v});m.remove();const c=$(`#alist [data-n="${CSS.escape(r.name)}"]`);if(c){c.querySelector(".sent").textContent="✓ Đã gửi bản sửa";c.scrollIntoView({block:"nearest"})}}).catch(e=>{bt.disabled=false;m.querySelector("#sgm").textContent="Chưa gửi được: "+e.message})};
+  m.querySelector("#sgx").onclick=()=>{save("").then(()=>{m.querySelector("#sgm").textContent="Đã xoá bản sửa";sentNow(r.name,{["sug_"+step]:""})})};
+  /* bấm ra ngoài không đóng, để không mất phần đang sửa */
+  m.onclick=e=>{if(e.target.closest("[data-mclose]"))m.remove()}}
 function zoomAns(c){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card"><div class="actions"><b>${esc(c.querySelector(".who").textContent)}</b><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div style="white-space:pre-wrap">${c.querySelector(".ans").innerHTML}</div></div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
 function drawManage(body){
