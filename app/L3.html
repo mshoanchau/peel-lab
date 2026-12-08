@@ -1514,7 +1514,7 @@ function pGo(id,noSync){if(!id||!okScr(id))return;if(id!=="write")WTIER="all";cu
 let lastLocalTimer=0,lastLocalQuiz=0;
 function takeAll(d){ROWS=d;PRES=d.presence||[];const rows=d.rows.map(r=>{const o=Object.assign({},r,{name:String(r["Tên"])});LONGF.forEach(k=>{o[k+"_wc"]=wc(r[k])});return o});
   const st=d.state||{};let spotText={};if(st.spot&&st.spot.name){const r=d.rows.find(x=>String(x["Tên"])===st.spot.name);if(r)spotText={name:st.spot.name,field:st.spot.field,text:String(r[st.spot.field]||"")}}
-  takePub({rows,state:st,now:d.now,spotText})}
+  takePub({rows:keepSent(rows),state:st,now:d.now,spotText})}
 function pollPresent(){call("api_all",L,CL,PIN).then(d=>{const t=TIMER,q=QUIZ;takeAll(d);if($("#ld"))pGo(d.state.step||"intro",true);try{gateCount(cur)}catch(e){}if(Date.now()-lastLocalTimer<6000)TIMER=t;if(Date.now()-lastLocalQuiz<6000)QUIZ=q;
   const j=$("#joined");if(j)j.textContent=prow().length;drawPeople();const f=PV_LIVE[cur];if(f)f($("#board"));drawDrawer()}).catch(()=>{}).finally(()=>{clearTimeout(pollT);pollT=setTimeout(pollPresent,cur==="exit"&&QUIZ&&QUIZ.open?2000:4000)})}
 const HOST_URL=["https:","","mshoanchau.github.io","peel-lab",""].join("/");
@@ -1717,7 +1717,10 @@ const ANS={
 function ansCard2(r){if(!(r.card_why||r.card_how))return "";return `<b>${esc((C.stories.find(s=>s.id===r.card_story)||{}).name||"")}</b> ${esc(sideLab(r.card_side))}\nP: ${esc(r.card_why||"")}\nE: ${esc(r.card_how||"")}\nEx: ${esc(r.card_ex||"")}\nLIMIT: ${esc(r.card_fix||"")}`}
 const FBQ=[["👍","👍 Tốt lắm!"],["+ Vì sao","✎ Thêm VÌ SAO (E)"],["+ Ví dụ","✎ Ví dụ cần cụ thể hơn"],["+ Câu cuối","✎ Câu cuối quay lại đề"]];
 /* vừa gửi xong: ghi luôn vào bài đang hiện, không chờ lần cập nhật sau */
-function sentNow(name,patch){const r=prow().find(x=>x.name===name);if(r)Object.assign(r,patch);if(DR==="ans")drawDrawer();if(cur==="wr")wrLive()}
+/* mạng chậm: lần tải cũ về sau khi gửi không được xoá mất bản vừa gửi */
+const SENT={};
+function keepSent(rows){rows.forEach(r=>{const s=SENT[r.name];if(s)Object.keys(s).forEach(k=>{if(Date.now()-s[k].t>30000||String(r[k]||"")===s[k].v)delete s[k];else r[k]=s[k].v})});return rows}
+function sentNow(name,patch){const s=SENT[name]||(SENT[name]={});Object.keys(patch).forEach(k=>{s[k]={v:patch[k],t:Date.now()}});const r=prow().find(x=>x.name===name);if(r)Object.assign(r,patch);if(DR==="ans")drawDrawer();if(cur==="wr")wrLive()}
 function drawDrawer(force){
   if(!DR)return;const body=$("#dbody");
   if(DR==="mng"){if(force||!body.querySelector("#mngok"))drawManage(body);return}
@@ -1776,14 +1779,14 @@ function openSuggest(r,step){const f=sugField(step,r);if(!f)return;const base=su
    <div class="grid2"><div class="stack"><div class="actions"><button class="btn ghost" id="sgh" type="button">🖍 Highlight chỗ đang chọn</button><button class="btn ghost" id="sgu" type="button">Bỏ highlight</button><button class="btn ghost" id="sgr" type="button">↺ Về bài gốc</button></div>
      <textarea id="sgt" class="big" style="min-height:260px;font-size:1.05em">${esc(start)}</textarea>
      <input type="text" id="sgc" placeholder="Nhận xét chung (không bắt buộc)" value="${esc(old&&old.b===base?old.c||"":"")}"></div>
-    <div class="card tint"><b>HS sẽ thấy</b><p id="sgp" style="line-height:1.9;font-size:1.05em"></p>${sugLegend()}</div></div>
+    <div class="card tint"><b>HS sẽ thấy</b><div id="sgp"></div></div></div>
    <div class="actions"><button class="btn" id="sgs" type="button">💾 Gửi bản sửa cho ${esc(r.name)}</button><button class="btn ghost" id="sgx" type="button">Xoá bản sửa đã gửi</button><span class="small" id="sgm"></span></div></div>`;
-  document.body.appendChild(m);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const upd=()=>{pv.innerHTML=sugHTML(base,ta.value)};upd();ta.oninput=upd;
+  document.body.appendChild(m);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const ci=m.querySelector("#sgc"),pack=()=>JSON.stringify({f,b:base,e:ta.value,c:ci.value.trim()}),upd=()=>{pv.innerHTML=fbHTML({["sug_"+step]:pack()},step)};upd();ta.oninput=upd;ci.oninput=upd;
   m.querySelector("#sgh").onclick=()=>{const a=ta.selectionStart,b=ta.selectionEnd;if(a===b)return;ta.value=ta.value.slice(0,a)+HL_A+ta.value.slice(a,b)+HL_B+ta.value.slice(b);ta.focus();ta.setSelectionRange(b+2,b+2);upd()};
   m.querySelector("#sgu").onclick=()=>{ta.value=ta.value.split(HL_A).join("").split(HL_B).join("");upd()};
   m.querySelector("#sgr").onclick=()=>{ta.value=base;upd()};
   const save=v=>call("api_teacherSave",L,CL,PIN,r.name,{["sug_"+step]:v});
-  m.querySelector("#sgs").onclick=()=>{const c=m.querySelector("#sgc").value.trim();const v=JSON.stringify({f,b:base,e:ta.value,c});save(v).then(()=>{m.querySelector("#sgm").textContent="✓ Đã gửi";sentNow(r.name,{["sug_"+step]:v});setTimeout(()=>m.remove(),700)}).catch(e=>{m.querySelector("#sgm").textContent="Chưa gửi được: "+e.message})};
+  m.querySelector("#sgs").onclick=()=>{const v=pack(),bt=m.querySelector("#sgs");bt.disabled=true;m.querySelector("#sgm").textContent="Đang gửi…";save(v).then(()=>{sentNow(r.name,{["sug_"+step]:v});m.remove();const c=$(`#alist [data-n="${CSS.escape(r.name)}"]`);if(c){c.querySelector(".sent").textContent="✓ Đã gửi bản sửa";c.scrollIntoView({block:"nearest"})}}).catch(e=>{bt.disabled=false;m.querySelector("#sgm").textContent="Chưa gửi được: "+e.message})};
   m.querySelector("#sgx").onclick=()=>{save("").then(()=>{m.querySelector("#sgm").textContent="Đã xoá bản sửa";sentNow(r.name,{["sug_"+step]:""})})};
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()}}
 function zoomAns(c){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card"><div class="actions"><b>${esc(c.querySelector(".who").textContent)}</b><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div style="white-space:pre-wrap">${c.querySelector(".ans").innerHTML}</div></div>`;
