@@ -13,8 +13,27 @@ var SERVERS={
 var DEFAULT_API="https://script.google.com/macros/s/AKfycbxR0S7Q8Cg4zZ0a0jAHuZo6pClp306i1edjvOqhwxAgz7gN2kjakokqQQwN49DcrYw/exec"; /* 6.5 (PEEL Lab + Reading Lab) */
 var bai=new URLSearchParams(location.search).get("bai")||"L1";
 var API=DEFAULT_API;Object.keys(SERVERS).forEach(function(p){if(bai.indexOf(p)===0)API=SERVERS[p]});
-fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"api_app",args:[bai]})})
- .then(function(r){return r.json()})
- .then(function(j){if(!j.ok)throw new Error(j.error);document.open();document.write(j.data);document.close()})
- .catch(function(e){document.getElementById("msg").textContent="Chưa tải được PEEL Lab ("+e.message+"). Kiểm tra mạng rồi tải lại trang."});
+/* Quá 8 giây chưa trả lời thì gọi thêm lượt nữa, lượt nào về trước dùng lượt đó (máy chủ Google có lúc treo) */
+var STATIC=["L1","L2","L2M","L3"]; /* WT2 6.5. Sửa bài nào thì tải lại file app/ của bài đó lên GitHub */
+(function(){
+  var done=false,n=0,fails=0,next=0,acs=[],msg=document.getElementById("msg");
+  function stop(){done=true;clearTimeout(next);clearTimeout(cap);acs.forEach(function(a){a.abort()})}
+  function fail(t){if(done)return;stop();msg.textContent="Chưa tải được PEEL Lab ("+t+"). Kiểm tra mạng rồi tải lại trang."}
+  var cap=setTimeout(function(){fail("mạng chậm")},75000);
+  function go(){
+    if(done)return;n++;if(n>1)msg.textContent="Mạng chậm, đang thử lại (lần "+n+")…";
+    var ac=new AbortController();acs.push(ac);clearTimeout(next);next=setTimeout(go,n===1?8000:n===2?12000:20000);
+    fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"api_app",args:[bai]}),signal:ac.signal})
+     .then(function(r){return r.json()})
+     .then(function(j){if(done)return;if(!j.ok)return fail(j.error);stop();document.open();document.write(j.data);document.close()})
+     .catch(function(e){if(done)return;fails++;if(fails>=3)return fail(e.message);clearTimeout(next);next=setTimeout(go,1000)});
+  }
+  /* Bài có sẵn bản giao diện trong thư mục app/ thì lấy ở đây (nhanh). Không có, lỗi hoặc quá 6 giây thì gọi Google như cũ. */
+  if(STATIC.indexOf(bai)<0)return go();
+  var sc=new AbortController(),st=setTimeout(function(){sc.abort()},6000);
+  fetch("app/"+bai+".html",{cache:"no-cache",signal:sc.signal})
+   .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+   .then(function(h){clearTimeout(st);if(h.indexOf("</html>")<0)throw new Error("thiếu");stop();document.open();document.write(h);document.close()})
+   .catch(function(){clearTimeout(st);go()});
+})();
 </script></body></html>
