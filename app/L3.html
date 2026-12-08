@@ -292,6 +292,11 @@ body.withdrawer .dock{right:calc(min(470px,42vw) + 16px)}
 .fbbox b{color:var(--hlink)}
 .locked input,.locked textarea,.locked select{background:var(--soft)}
 .modal{position:fixed;inset:0;background:rgba(20,16,40,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal .card.szc{display:flex;flex-direction:column;gap:10px;max-width:none;max-height:none;flex:none;box-sizing:border-box}
+.szc .szg{flex:1 0 auto;min-height:300px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+@media (min-width:860px){.szc .szg{flex:1 1 0;min-height:0}.szc .szg>*{min-height:0;overflow:auto}}
+.szc .szg>.stack{display:flex;flex-direction:column}.szc .szg textarea.big{flex:1 1 0;min-height:140px;resize:none}
+.szh{margin-left:auto;cursor:nwse-resize;touch-action:none;user-select:none;padding:6px 14px;border-radius:12px;background:var(--soft);font-weight:700}.szc.max .szh{display:none}
 .modal .card{max-width:min(1000px,96vw);max-height:90vh;overflow:auto;font-size:1.35em;line-height:1.7;border:0}
 @media (max-width:900px){.bar{position:static}.board::before{width:200px;height:200px}.board::after{display:none}}
 @media (max-width:640px){.sent{grid-template-columns:auto 1fr}.sent .picks,#fxs .sent>span:nth-child(3){grid-column:1/-1}.frow{grid-template-columns:1fr auto!important;gap:4px 10px}.frow .fl{grid-column:1/-1}.match{grid-template-columns:1fr}.board{border-radius:22px}}
@@ -1772,23 +1777,31 @@ function sugHTML(base,edited){const A=String(base||"").replace(/\s+/g," ").trim(
   return g.map(([t,ws,h])=>{let x=esc(ws.join(" "));if(t==="-")return`<del class="dl">${x}</del>`;if(t==="+")x=`<ins class="in">${x}</ins>`;return h?`<mark class="hlm">${x}</mark>`:x}).join(" ")}
 function sugLegend(){return `<div class="legend small"><span><mark class="hlm">vàng</mark> = cô lưu ý</span><span><del class="dl">gạch đỏ</del> = bỏ</span><span><ins class="in">xanh</ins> = cô thêm / sửa</span></div>`}
 function sugParse(v){try{return JSON.parse(v)}catch(e){return null}}
+/* khung kéo to nhỏ được: kéo nút ⇲ ở góc, hoặc phóng hết màn hình; nhớ cỡ cho lần sau. w, h = cỡ ban đầu */
+function sizable(m,card,key,w,h){const z=Object.assign({w,h,max:false},LS.get(key,{})),bt=card.querySelector("[data-szmax]"),hd=card.querySelector(".szh");
+  const put=()=>{const W=innerWidth,H=innerHeight;m.style.padding=z.max?"0":"";card.classList.toggle("max",z.max);card.style.width=(z.max?W:Math.min(W-24,Math.max(Math.min(520,W-24),z.w)))+"px";card.style.height=(z.max?H:Math.min(H-24,Math.max(Math.min(420,H-24),z.h)))+"px";card.style.borderRadius=z.max?"0":"";bt.textContent=z.max?"↙ Thu nhỏ lại":"⛶ Hết màn hình"};
+  const keep=()=>LS.set(key,z);bt.onclick=()=>{z.max=!z.max;put();keep()};
+  /* khung nằm giữa màn nên kéo 1 phía thì 2 phía cùng nở */
+  hd.onpointerdown=e=>{e.preventDefault();hd.setPointerCapture(e.pointerId);const b=card.getBoundingClientRect(),x=e.clientX,y=e.clientY;hd.onpointermove=v=>{z.w=Math.min(innerWidth-24,b.width+2*(v.clientX-x));z.h=Math.min(innerHeight-24,b.height+2*(v.clientY-y));put()};hd.onpointerup=hd.onpointercancel=()=>{hd.onpointermove=null;keep()}};
+  const rs=()=>{if(m.isConnected)put();else removeEventListener("resize",rs)};addEventListener("resize",rs);put()}
 function openSuggest(r,step){const f=sugField(step,r);if(!f)return;const base=sugBase(step,r,f);const old=sugParse(r["sug_"+step]);const start=old&&old.b===base?old.e:base;
   const m=document.createElement("div");m.className="modal";
-  m.innerHTML=`<div class="card" style="font-size:1em;max-width:1100px;width:100%"><div class="actions"><h2 style="font-size:1.3em">✍️ Sửa trực tiếp bài của ${esc(r.name)} <span class="muted small">· ${esc(screenMeta(step)[1])}</span></h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
-   <p class="small muted">Sửa thẳng trong khung trái như sửa văn bản (xoá, gõ thêm, viết lại). Bôi đen 1 đoạn rồi bấm 🖍 để highlight. Khung phải là bản HS sẽ thấy — giống chế độ Suggesting của Google Docs.</p>
-   <div class="grid2"><div class="stack"><div class="actions"><button class="btn ghost" id="sgh" type="button">🖍 Highlight chỗ đang chọn</button><button class="btn ghost" id="sgu" type="button">Bỏ highlight</button><button class="btn ghost" id="sgr" type="button">↺ Về bài gốc</button></div>
-     <textarea id="sgt" class="big" style="min-height:260px;font-size:1.05em">${esc(start)}</textarea>
+  m.innerHTML=`<div class="card szc" style="font-size:1em"><div class="actions"><h2 style="font-size:1.3em">✍️ Sửa trực tiếp bài của ${esc(r.name)} <span class="muted small">· ${esc(screenMeta(step)[1])}</span></h2><button class="btn ghost" type="button" data-szmax style="margin-left:auto"></button><button class="btn ghost" type="button" data-mclose>Đóng ✕</button></div>
+   <p class="small muted" style="margin:0">Sửa thẳng ở khung trái. Bôi đen 1 đoạn rồi bấm 🖍 để highlight. Khung phải là bản HS sẽ thấy.</p>
+   <div class="szg"><div class="stack"><div class="actions"><button class="btn ghost" id="sgh" type="button">🖍 Highlight chỗ đang chọn</button><button class="btn ghost" id="sgu" type="button">Bỏ highlight</button><button class="btn ghost" id="sgr" type="button">↺ Về bài gốc</button></div>
+     <textarea id="sgt" class="big" style="font-size:1.05em">${esc(start)}</textarea>
      <input type="text" id="sgc" placeholder="Nhận xét chung (không bắt buộc)" value="${esc(old&&old.b===base?old.c||"":"")}"></div>
-    <div class="card tint"><b>HS sẽ thấy</b><div id="sgp"></div></div></div>
-   <div class="actions"><button class="btn" id="sgs" type="button">💾 Gửi bản sửa cho ${esc(r.name)}</button><button class="btn ghost" id="sgx" type="button">Xoá bản sửa đã gửi</button><span class="small" id="sgm"></span></div></div>`;
-  document.body.appendChild(m);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const ci=m.querySelector("#sgc"),pack=()=>JSON.stringify({f,b:base,e:ta.value,c:ci.value.trim()}),upd=()=>{pv.innerHTML=fbHTML({["sug_"+step]:pack()},step)};upd();ta.oninput=upd;ci.oninput=upd;
+    <div class="card tint" style="font-size:1.05em;max-height:none"><b>HS sẽ thấy</b><div id="sgp"></div></div></div>
+   <div class="actions"><button class="btn" id="sgs" type="button">💾 Gửi bản sửa cho ${esc(r.name)}</button><button class="btn ghost" id="sgx" type="button">Xoá bản sửa đã gửi</button><span class="small" id="sgm"></span><span class="szh" title="Kéo để phóng to, thu nhỏ khung">⇲ Kéo to nhỏ</span></div></div>`;
+  document.body.appendChild(m);sizable(m,m.querySelector(".szc"),"sgsize",1100,680);const ta=m.querySelector("#sgt"),pv=m.querySelector("#sgp");const ci=m.querySelector("#sgc"),pack=()=>JSON.stringify({f,b:base,e:ta.value,c:ci.value.trim()}),upd=()=>{pv.innerHTML=fbHTML({["sug_"+step]:pack()},step)};upd();ta.oninput=upd;ci.oninput=upd;
   m.querySelector("#sgh").onclick=()=>{const a=ta.selectionStart,b=ta.selectionEnd;if(a===b)return;ta.value=ta.value.slice(0,a)+HL_A+ta.value.slice(a,b)+HL_B+ta.value.slice(b);ta.focus();ta.setSelectionRange(b+2,b+2);upd()};
   m.querySelector("#sgu").onclick=()=>{ta.value=ta.value.split(HL_A).join("").split(HL_B).join("");upd()};
   m.querySelector("#sgr").onclick=()=>{ta.value=base;upd()};
   const save=v=>call("api_teacherSave",L,CL,PIN,r.name,{["sug_"+step]:v});
   m.querySelector("#sgs").onclick=()=>{const v=pack(),bt=m.querySelector("#sgs");bt.disabled=true;m.querySelector("#sgm").textContent="Đang gửi…";save(v).then(()=>{sentNow(r.name,{["sug_"+step]:v});m.remove();const c=$(`#alist [data-n="${CSS.escape(r.name)}"]`);if(c){c.querySelector(".sent").textContent="✓ Đã gửi bản sửa";c.scrollIntoView({block:"nearest"})}}).catch(e=>{bt.disabled=false;m.querySelector("#sgm").textContent="Chưa gửi được: "+e.message})};
   m.querySelector("#sgx").onclick=()=>{save("").then(()=>{m.querySelector("#sgm").textContent="Đã xoá bản sửa";sentNow(r.name,{["sug_"+step]:""})})};
-  m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()}}
+  /* bấm ra ngoài không đóng, để không mất phần đang sửa */
+  m.onclick=e=>{if(e.target.closest("[data-mclose]"))m.remove()}}
 function zoomAns(c){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card"><div class="actions"><b>${esc(c.querySelector(".who").textContent)}</b><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div style="white-space:pre-wrap">${c.querySelector(".ans").innerHTML}</div></div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
 function drawManage(body){
