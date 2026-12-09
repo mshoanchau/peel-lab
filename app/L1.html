@@ -1732,8 +1732,10 @@ function takePub(p){PUB=p;if(p.now)OFF=p.now-Date.now();TIMER=p.state.timer||nul
 const prow=()=>(PUB&&PUB.rows)||[];
 const pending={};let saveT=0;
 function save(patch,now){Object.assign(MINE,patch);Object.assign(pending,patch);LS.set("draft-"+L+CL+ME,MINE);LS.set(PK(),Object.assign(LS.get(PK(),{}),patch));setSaved("Đang lưu…");clearTimeout(saveT);saveT=setTimeout(flush,now?50:2500)}
-function flush(){const p=Object.assign({},pending);if(!Object.keys(p).length)return;Object.keys(p).forEach(k=>delete pending[k]);
-  call("api_save",L,CL,ME,p).then(()=>{const u=LS.get(PK(),{});Object.keys(p).forEach(k=>{if(JSON.stringify(u[k])===JSON.stringify(p[k]))delete u[k]});LS.set(PK(),u)}).then(()=>setSaved("Đã lưu ✓ "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}))).catch(()=>{Object.assign(pending,p);setSaved("Chưa lưu được — đang thử lại");saveT=setTimeout(flush,5000)})}
+const INFL={};/* 09/12/2026: ô đang gửi lên máy chủ — nút Nộp chỉ báo “Đã nộp” khi máy chủ đã nhận */
+function gateRefresh(){try{document.querySelectorAll("#board button").forEach(x=>{if(x._gate)x._gate.mask()})}catch(e){}}
+function flush(){const p=Object.assign({},pending);if(!Object.keys(p).length)return;Object.keys(p).forEach(k=>{delete pending[k];INFL[k]=p[k]});
+  call("api_save",L,CL,ME,p).then(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k]});gateRefresh();const u=LS.get(PK(),{});Object.keys(p).forEach(k=>{if(JSON.stringify(u[k])===JSON.stringify(p[k]))delete u[k]});LS.set(PK(),u)}).then(()=>setSaved("Đã lưu ✓ "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}))).catch(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k];if(!(k in pending))pending[k]=p[k]});gateRefresh();setSaved("Chưa lưu được — đang thử lại");clearTimeout(saveT);saveT=setTimeout(flush,4000)})}
 function setSaved(t){const s=$("#saved");if(s)s.textContent=t}
 window.addEventListener("beforeunload",()=>{if(Object.keys(pending).length)flush()});
 window.addEventListener("pagehide",()=>{if(Object.keys(pending).length)flush()});
@@ -1846,8 +1848,8 @@ function gateWire(id,b){const G=GATES[id];if(!G)return;b._rv=revealed(id);
   G.forEach(([sel,k])=>{const btn=b.querySelector(sel);if(!btn||!btn.onclick||btn._gate)return;const orig=btn.onclick,box=btn.closest(".card")||b,res=btn.parentNode.querySelector(".result");
     const clearMarks=()=>{box.querySelectorAll(".right,.wrong").forEach(x=>x.classList.remove("right","wrong"));box.querySelectorAll("select[data-g]").forEach(s=>s.style.background="")};
     const run=quiet=>{GQUIET=quiet||!revealed(id);clearMarks();try{orig.call(btn)}catch(e){console.warn(e)}finally{GQUIET=false}};
-    const mask=()=>{const sub=gSub(k),rv=revealed(id),on=sub&&!rv;box.classList.toggle("await-key",on);
-      if(res){if(on){if(res.dataset.full==null){res.dataset.full=res.textContent;res.dataset.cls=res.className}res.textContent="✓ Đã nộp — chờ cô hiện đáp án";res.className="result pend"}
+    const mask=()=>{const sub=gSub(k),rv=revealed(id),on=sub&&!rv,wait=("gs_"+k) in pending||("gs_"+k) in INFL;box.classList.toggle("await-key",on);
+      if(res){if(on){if(res.dataset.full==null){res.dataset.full=res.textContent;res.dataset.cls=res.className}res.textContent=wait?"⏳ Đang gửi bài cho cô…":"✓ Đã nộp — chờ cô hiện đáp án";res.className="result pend"}
         else if(res.dataset.full!=null){res.textContent=res.dataset.full;res.className=res.dataset.cls;delete res.dataset.full}}
       box.querySelectorAll(GLOCK).forEach(el=>{if(el!==btn)el.disabled=sub});
       btn.textContent=sub?(rv?"🔑 Cô đã hiện đáp án":"✎ Sửa lại"):(rv?"✓ Nộp & xem đáp án":"✓ Nộp đáp án");btn.disabled=sub&&rv;btn.classList.toggle("ghost",sub)};
@@ -1876,14 +1878,14 @@ function gateCount(id){const e=$("#gkn");if(!e)return;const ks=(GATES[id]||[]).m
   e.textContent=ks.length?`${ks.map(k=>rs.filter(r=>String(r["gs_"+k]||"")==="1").length).join(" + ")}/${rs.length} bạn đã nộp · ${rv?"máy HS ĐANG hiện đúng/sai":"máy HS chưa thấy đúng/sai — kết quả lớp chỉ cô xem"}`:id==="compare"?(rv?"HS mở được phân tích":"HS chưa mở được phân tích"):(rv?"máy HS ĐANG hiện đáp án / từ nối":"máy HS chưa thấy đáp án / từ nối")}
 /* Word Match (máy HS): nối tự do → Nộp đáp án → đúng/sai hiện khi cô bấm 🔑 */
 function vocabFree(b){const V=C.vocab;let sel=null,t0=0;const pr={};
-  String(MINE.vocab_pairs||"").split(",").forEach(x=>{const[a,c]=x.split(":");if(a!=null&&a!==""&&c!=null&&c!=="")pr[a]=c});
+  String(MINE.vocab_pairs||LS.get("vp-"+L+CL+ME,"")||"").split(",").forEach(x=>{const[a,c]=x.split(":");if(a!=null&&a!==""&&c!=null&&c!=="")pr[a]=c});
   const how=b.querySelector(".fast");if(how)how.innerHTML=`<b>Cách chơi</b>① Bấm 1 cụm <b>TIẾNG ANH</b> ở cột trái → ② bấm <b>nghĩa tiếng Việt</b> em chọn. Bấm lại để đổi cặp. Nối đủ ${V.length} cặp → bấm <b>✓ Nộp đáp án</b>. Đúng/sai hiện khi cô bấm 🔑 Hiện đáp án — nhanh + đúng nhiều = lên bảng xếp hạng.`;
   b.querySelectorAll("#mt button").forEach(x=>x.classList.remove("done"));
   const tag=x=>{let s=x.querySelector(".tagc");if(!s){s=document.createElement("span");s.className="tagc";x.appendChild(s)}return s};
   const enOf=vi=>Object.keys(pr).find(k=>pr[k]===vi);
   const draw=()=>{b.querySelectorAll("#mt [data-en]").forEach(x=>{const i=x.dataset.en,p=pr[i]!=null;x.classList.toggle("sel",sel===i);x.classList.toggle("paired",p);const g=tag(x);g.textContent=p?MNUM(+i):"";g.hidden=!p});
     b.querySelectorAll("#mt [data-vi]").forEach(x=>{const e=enOf(x.dataset.vi),g=tag(x);g.textContent=e!=null?"↔ "+MNUM(+e):"";g.hidden=e==null;x.classList.toggle("paired",e!=null)});$("#mt").classList.toggle("pickvi",sel!=null)};
-  const keep=()=>save({vocab_pairs:Object.keys(pr).map(k=>k+":"+pr[k]).join(",")});
+  const keep=()=>{MINE.vocab_pairs=Object.keys(pr).map(k=>k+":"+pr[k]).join(",");LS.set("draft-"+L+CL+ME,MINE);LS.set("vp-"+L+CL+ME,MINE.vocab_pairs)};/* 09/12/2026: không gửi máy chủ mỗi lần bấm (cả lớp bấm cùng lúc làm máy chủ quá tải) — gửi khi Nộp */
   b.querySelectorAll("#mt button").forEach(x=>x.onclick=()=>{if(!t0)t0=performance.now();b.querySelectorAll("#mt button").forEach(y=>y.classList.remove("right","wrong"));
     if(x.dataset.en!=null){sel=sel===x.dataset.en?null:x.dataset.en;$("#vhint").textContent="";draw();return}
     if(sel==null){const e=enOf(x.dataset.vi);if(e!=null){delete pr[e];keep();draw()}else $("#vhint").textContent="👈 Bấm 1 cụm TIẾNG ANH ở cột trái trước nhé.";return}
@@ -1894,7 +1896,7 @@ function vocabFree(b){const V=C.vocab;let sel=null,t0=0;const pr={};
     let s=0;b.querySelectorAll("#mt [data-en]").forEach(x=>{const r=pr[x.dataset.en]===x.dataset.en;x.classList.toggle("right",r);x.classList.toggle("wrong",!r);s+=r});
     b.querySelectorAll("#mt [data-vi]").forEach(x=>{const r=enOf(x.dataset.vi)===x.dataset.vi;x.classList.toggle("right",r);x.classList.toggle("wrong",!r)});
     $("#vres").textContent=`${s}/${V.length} đúng`;$("#vres").className="result "+(s===V.length?"ok":"bad");$("#vuse").hidden=false;
-    if(MINE.vocab_score==null||MINE.vocab_score==="")save({vocab_score:s,vocab_time:Math.round(performance.now()-(t0||performance.now()))},true);else $("#vres").textContent+=` · điểm giữ lần nộp đầu: ${MINE.vocab_score}/${V.length}`;if(s===V.length)burst()};
+    save({vocab_pairs:MINE.vocab_pairs||""},true);LS.set("vp-"+L+CL+ME,null);if(MINE.vocab_score==null||MINE.vocab_score==="")save({vocab_score:s,vocab_time:Math.round(performance.now()-(t0||performance.now()))},true);else $("#vres").textContent+=` · điểm giữ lần nộp đầu: ${MINE.vocab_score}/${V.length}`;if(s===V.length)burst()};
   draw()}
 
 const SV={
