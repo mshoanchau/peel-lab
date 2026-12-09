@@ -2396,7 +2396,7 @@ function submitBar(id){const bar=document.createElement("div");const done=MINE["
   if(done)setTimeout(()=>{const b=$("#board");b.classList.add("locked");b.querySelectorAll("input,textarea,select,button").forEach(el=>{if(!el.closest(".submitbar")&&!el.classList.contains("resetbtn"))el.disabled=true})},0);
   else $("#board").classList.remove("locked");
   return bar}
-const field=(id,label,opt={})=>`<label class="f" for="f_${id}">${label}${opt.area?`<textarea id="f_${id}" data-f="${id}" class="${opt.big?"big":""}" placeholder="${esc(opt.ph||"")}">${esc(MINE[id]||"")}</textarea>`:`<input type="text" id="f_${id}" data-f="${id}" value="${esc(MINE[id]||"")}" placeholder="${esc(opt.ph||"")}">`}${opt.count?`<span class="small muted" data-wc="${id}">${wc(MINE[id])} từ</span>`:""}</label>`;
+const field=(id,label,opt={})=>`<label class="f" for="f_${id}">${label}${opt.area?`<textarea id="f_${id}" data-f="${id}" class="${opt.big?"big":""}" placeholder="${esc(opt.ph||"")}">${esc(MINE[id]||"")}</textarea>`:`<textarea id="f_${id}" data-f="${id}" class="one" rows="1" placeholder="${esc(opt.ph||"")}">${esc(MINE[id]||"")}</textarea>`}${opt.count?`<span class="small muted" data-wc="${id}">${wc(MINE[id])} từ</span>`:""}</label>`;
 function bindFields(b){b.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("input",()=>{save({[el.dataset.f]:el.value});const w=b.querySelector(`[data-wc="${el.dataset.f}"]`);if(w)w.textContent=wc(el.value)+" từ"}))}
 const topicBox=()=>`<div class="topic">${esc(C.topic.en)}<small>${esc(C.topic.source)} · ${esc(C.topic.vi)}</small></div>`;
 const goals=()=>`<div class="grid4">${C.goals.map((g,i)=>{const P=(C.parts||[]).find(p=>p[0]===String(i+1));return `<div class="goal ${["bP","bE","bX"][i]}"><span class="n ${["tP","tE","tX"][i]}">${i+1}</span><span>${esc(g)}</span>${P&&C.goalScreens!==false?`<span class="small muted">${P[2].map(id=>`${SNO[id]} ${esc(screenMeta(id)[1])}`).join(" · ")}</span>`:""}</div>`}).join("")}</div>`;
@@ -2574,7 +2574,7 @@ function storiesStudent(b){
     $("#sbody").innerHTML=`<div class="grid2"><div class="story"><span class="actions">${storyAv(s)}<b>${esc(s.name)}</b><span class="tag">${esc(s.who)}</span></span><p>${sigMark(esc(s.text))}</p>${phraseChips(s)}</div>
      <div class="stack"><h2>Thẻ ý của em</h2>
       <div class="frow k-side"><span class="fl">${esc(F[0][1])}<br><span class="muted" style="font-weight:500">${esc(F[0][2])}</span></span><span><select id="f_card_side" aria-label="${esc(F[0][1])}"><option value=""></option>${SIDES?Object.keys(SIDES).map(k=>`<option value="${esc(k)}"${MINE.card_side===k?" selected":""}>${esc(SIDES[k][0]+" — "+SIDES[k][1])}</option>`).join(""):["＋ tích cực","－ tiêu cực"].map(o=>`<option${MINE.card_side===o?" selected":""}>${o}</option>`).join("")}</select></span></div>
-      ${F.slice(1).map(f=>`<div class="frow k-${f[0]}"><span class="fl">${esc(f[1])}<br><span class="muted" style="font-weight:500">${esc(f[2])}</span></span><span>${f[0]==="why"||f[0]==="how"||f[0]==="ex"||f[0]==="fix"?`<textarea id="f_${FKEY[f[0]]}" data-f="${FKEY[f[0]]}" style="min-height:70px" placeholder="Mẫu: ${esc(f[3])}">${esc(MINE[FKEY[f[0]]]||"")}</textarea>`:`<input type="text" id="f_${FKEY[f[0]]}" data-f="${FKEY[f[0]]}" value="${esc(MINE[FKEY[f[0]]]||"")}" placeholder="Mẫu: ${esc(f[3])}">`}</span></div>`).join("")}
+      ${F.slice(1).map(f=>`<div class="frow k-${f[0]}"><span class="fl">${esc(f[1])}<br><span class="muted" style="font-weight:500">${esc(f[2])}</span></span><span>${f[0]==="why"||f[0]==="how"||f[0]==="ex"||f[0]==="fix"?`<textarea id="f_${FKEY[f[0]]}" data-f="${FKEY[f[0]]}" style="min-height:70px" placeholder="Mẫu: ${esc(f[3])}">${esc(MINE[FKEY[f[0]]]||"")}</textarea>`:`<textarea id="f_${FKEY[f[0]]}" data-f="${FKEY[f[0]]}" class="one" rows="1" placeholder="Mẫu: ${esc(f[3])}">${esc(MINE[FKEY[f[0]]]||"")}</textarea>`}</span></div>`).join("")}
      </div></div>
      ${fast(SIDES?"Đọc thêm 1 câu chuyện của loại nguyên nhân còn lại (khách quan ↔ chủ quan) và nói cho bạn cùng nhóm: nguyên nhân + giải pháp của nó.":"Đọc thêm 1 câu chuyện của mặt còn lại và nói 1 ý của nó cho bạn cùng nhóm.")}`;bindFields($("#sbody"));
     $("#f_card_side").onchange=e=>save({card_side:e.target.value})};
@@ -4000,21 +4000,28 @@ function burst(){if(GQUIET)return;if(matchMedia("(prefers-reduced-motion: reduce
 })();
 
 
-/* ===== ✍️ Ô VIẾT KHÔNG GIẬT (02/12/2026, như WT1 L1) =====
-   HS phản ánh đang gõ thì chữ bị giật lên: ô viết cao cố định nên chữ cuộn bên trong ô; trên điện thoại
-   dòng "Chưa lưu được — đang thử lại" xuống hàng làm cả trang tụt xuống rồi nhảy lại.
-   → Ô viết tự dài ra theo chữ (chỉ dài thêm, không co lại), kéo góc phải dưới để mở rộng thêm,
-     nhớ chiều cao khi màn vẽ lại; dòng trạng thái lưu luôn 1 dòng. */
+/* ===== ✍️ Ô VIẾT KHÔNG GIẬT (02/12/2026, như WT1 L1; làm lại 09/12/2026) =====
+   HS phản ánh đang gõ thì trang giật, tự kéo xuống; ô 1 dòng không xem hết câu.
+   → Ô tự dài ra theo chữ (chỉ dài thêm), kéo góc phải dưới để mở rộng; ô đang ẩn (phần gập, mục chưa mở)
+     cũng tự dài ra khi hiện; khi gõ, phần nào phía trên đổi chiều cao (đếm từ, nhãn mục…) thì trang tự giữ ô
+     đứng yên; dòng đang gõ luôn nằm trên nút 📝 Đề bài; ô 1 dòng cũng tự xuống dòng để thấy hết câu. */
 (function(){
   const TH={};
   const st=document.createElement("style");
-  st.textContent="textarea[data-f]{resize:vertical}.saved{display:inline-block;width:8.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}";
+  st.textContent="textarea[data-f]{resize:vertical;overflow-anchor:none}textarea.one{min-height:0!important}.saved{display:inline-block;width:8.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}";
   document.head.appendChild(st);
-  function grow(t){if(t.scrollHeight>t.clientHeight+1)t.style.height=(t.scrollHeight+6)+"px";if(t.dataset.f&&t.style.height)TH[t.dataset.f]=t.style.height}
-  function fit(){document.querySelectorAll("textarea[data-f]").forEach(t=>{if(t._fit)return;t._fit=1;const h=TH[t.dataset.f];if(h)t.style.height=h;grow(t)})}
-  document.addEventListener("input",e=>{const t=e.target;if(t&&t.tagName==="TEXTAREA"&&t.dataset.f)grow(t)},true);
-  document.addEventListener("focusin",e=>{const t=e.target;if(t&&t.tagName==="TEXTAREA"&&t.dataset.f)grow(t)});
-  document.addEventListener("pointerup",e=>{const t=e.target;if(t&&t.tagName==="TEXTAREA"&&t.dataset.f&&t.style.height)TH[t.dataset.f]=t.style.height});
+  const isBox=t=>t&&t.tagName==="TEXTAREA"&&t.dataset&&t.dataset.f;
+  function grow(t){if(!t.offsetParent)return;const need=t.scrollHeight+(t.offsetHeight-t.clientHeight);if(need>t.offsetHeight+1)t.style.height=(need+2)+"px";if(t.style.height)TH[t.dataset.f]=t.style.height}
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(es=>es.forEach(e=>{if(e.contentRect.width>0)grow(e.target)})):null;
+  function fit(){document.querySelectorAll("textarea[data-f]").forEach(t=>{if(t._fit)return;t._fit=1;const h=TH[t.dataset.f];if(h)t.style.height=h;grow(t);if(ro)ro.observe(t)})}
+  function vb(){const v=window.visualViewport;return v?v.offsetTop+v.height:innerHeight}
+  document.addEventListener("input",e=>{const t=e.target;if(!isBox(t))return;const y=t.getBoundingClientRect().top;grow(t);
+    requestAnimationFrame(()=>{if(!t.isConnected||document.activeElement!==t)return;let r=t.getBoundingClientRect();
+      if(Math.abs(r.top-y)>1){window.scrollBy(0,r.top-y);r=t.getBoundingClientRect()}
+      const end=t.selectionEnd>=t.value.length-1,lim=vb()-64;const d=r.bottom-lim;if(end&&d>0&&r.top<lim)window.scrollBy(0,r.top>70?Math.min(d,r.top-70):d)})},true);
+  document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&isBox(t)&&t.classList.contains("one"))e.preventDefault()});
+  document.addEventListener("focusin",e=>{if(isBox(e.target))grow(e.target)});
+  document.addEventListener("pointerup",e=>{const t=e.target;if(isBox(t)&&t.style.height)TH[t.dataset.f]=t.style.height});
   new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});
   fit();
 })();
