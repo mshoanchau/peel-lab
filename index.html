@@ -29,7 +29,7 @@ var STATIC=["L1","L2","L2M","L3","RL55L2","RL55L3"]; /* WT2 6.5. Sửa bài nào
      .catch(function(e){if(done)return;fails++;if(fails>=3)return fail(e.message);clearTimeout(next);next=setTimeout(go,1000)});
   }
   /* Bài có sẵn bản giao diện trong thư mục app/ thì lấy ở đây (nhanh). Không có, lỗi hoặc quá 6 giây thì gọi Google như cũ. */
-  if(STATIC.indexOf(bai)<0)return go();
+  if(STATIC.indexOf(bai)<0&&bai.indexOf("W35")!==0)return go(); /* bài 3.5 (W35…) luôn thử app/ trước — chưa có file thì tự gọi Google */
   var sc=new AbortController(),st=setTimeout(function(){sc.abort()},6000);
   fetch("app/"+bai+".html",{cache:"no-cache",signal:sc.signal})
    .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
