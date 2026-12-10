@@ -2244,9 +2244,23 @@ function cloud(el,words){
 const API_URL=["https:","","script.google.com","macros","s","AKfycbxR0S7Q8Cg4zZ0a0jAHuZo6pClp306i1edjvOqhwxAgz7gN2kjakokqQQwN49DcrYw","exec"].join("/");
 const MODE=API_URL?"api":(typeof google!=="undefined"&&google.script&&google.script.run?"gas":"mock");
 const REAL=MODE!=="mock";
-function call(fn,...args){
+/* 11/12/2026 — chống nghẽn (học từ Writing Lab 3.5, lớp 35NVH và 65VO35 kẹt màn): mọi lệnh đổi trạng thái lớp của cô
+   (chuyển màn, hiện đáp án, đồng hồ, quiz…) đi qua 1 hàng gửi: lệnh mới gộp vào lệnh chưa gửi được (ô sau đè ô trước),
+   hỏng thì tự gửi lại, và báo trên màn cô tới khi gửi được. */
+const STQ={p:{},w:[],busy:false,n:0};
+function call(fn,...args){if(fn==="api_setState")return stateSend(args[3]);return callRaw(fn,...args)}
+function stateSend(patch){return new Promise((res,rej)=>{Object.assign(STQ.p,patch||{});STQ.w.push([res,rej]);stPump()})}
+function stPump(){if(STQ.busy||!STQ.w.length)return;STQ.busy=true;const p=STQ.p,w=STQ.w;STQ.p={};STQ.w=[];
+  callRaw("api_setState",L,CL,PIN,p).then(r=>{STQ.busy=false;STQ.n=0;stWarn(0);w.forEach(x=>x[0](r));stPump()},
+    e=>{STQ.busy=false;if(e&&e.server){stWarn(0);w.forEach(x=>x[1](e));stPump();return}
+      STQ.p=Object.assign(p,STQ.p);STQ.w=w.concat(STQ.w);STQ.n++;stWarn(STQ.n);setTimeout(stPump,Math.min(1500*STQ.n,6000))})}
+function stWarn(n){let d=document.getElementById("stwarn");
+  if(n>0){if(!d){d=document.createElement("div");d.id="stwarn";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;padding:8px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.18);background:#fff4d6;color:#7a4b00;border:2px solid #f0b429;max-width:92vw;text-align:center";document.body.appendChild(d)}
+    clearTimeout(d._t);d.style.background="#fff4d6";d.style.borderColor="#f0b429";d.style.color="#7a4b00";d.textContent="⚠ Máy học viên chưa nhận lệnh mới (chuyển màn / hiện đáp án) — mạng hoặc máy chủ chậm, đang gửi lại (lần "+n+")…";d.hidden=false;d._bad=true;return}
+  if(d&&d._bad){d._bad=false;d.style.background="#e3f7e8";d.style.borderColor="#3aa76d";d.style.color="#1d6b3f";d.textContent="✓ Đã gửi tới máy học viên";clearTimeout(d._t);d._t=setTimeout(()=>{d.hidden=true},2500)}}
+function callRaw(fn,...args){
   if(MODE==="gas")return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
-  if(MODE==="api")return apiOnce(fn,args,null,fn==="api_all"||fn==="api_public"?30000:0);
+  if(MODE==="api")return apiOnce(fn,args,null,fn==="api_all"||fn==="api_public"?30000:fn==="api_setState"?15000:0);
   return Promise.resolve().then(()=>MOCK[fn](...args));
 }
 /* 1 lần gọi máy chủ; ms>0 = chờ quá ms thì bỏ (chỉ dùng cho lệnh đọc, không dùng cho lệnh lưu bài) */
@@ -2300,8 +2314,9 @@ const pending={};let saveT=0;
 function save(patch,now){Object.assign(MINE,patch);Object.assign(pending,patch);LS.set("draft-"+L+CL+ME,MINE);LS.set(PK(),Object.assign(LS.get(PK(),{}),patch));setSaved("Đang lưu…");clearTimeout(saveT);saveT=setTimeout(flush,now?50:2500)}
 const INFL={};/* 09/12/2026: ô đang gửi lên máy chủ — nút Nộp chỉ báo “Đã nộp” khi máy chủ đã nhận */
 function gateRefresh(){try{document.querySelectorAll("#board button").forEach(x=>{if(x._gate)x._gate.mask()})}catch(e){}}
-function flush(){const p=Object.assign({},pending);if(!Object.keys(p).length)return;Object.keys(p).forEach(k=>{delete pending[k];INFL[k]=p[k]});
-  call("api_save",L,CL,ME,p).then(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k]});gateRefresh();const u=LS.get(PK(),{});Object.keys(p).forEach(k=>{if(JSON.stringify(u[k])===JSON.stringify(p[k]))delete u[k]});LS.set(PK(),u)}).then(()=>setSaved("Đã lưu ✓ "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}))).catch(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k];if(!(k in pending))pending[k]=p[k]});gateRefresh();setSaved("Chưa lưu được — đang thử lại");clearTimeout(saveT);saveT=setTimeout(flush,4000)})}
+let saveFly=false;/* 11/12/2026: mỗi máy HS chỉ 1 lệnh lưu đang chạy */
+function flush(){if(saveFly)return;const p=Object.assign({},pending);if(!Object.keys(p).length)return;Object.keys(p).forEach(k=>{delete pending[k];INFL[k]=p[k]});saveFly=true;
+  call("api_save",L,CL,ME,p).then(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k]});gateRefresh();const u=LS.get(PK(),{});Object.keys(p).forEach(k=>{if(JSON.stringify(u[k])===JSON.stringify(p[k]))delete u[k]});LS.set(PK(),u)}).then(()=>{saveFly=false;if(Object.keys(pending).length){clearTimeout(saveT);saveT=setTimeout(flush,400)}else setSaved("Đã lưu ✓ "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}))}).catch(()=>{saveFly=false;Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k];if(!(k in pending))pending[k]=p[k]});gateRefresh();setSaved("Chưa lưu được — đang thử lại");clearTimeout(saveT);saveT=setTimeout(flush,4000)})}
 function setSaved(t){const s=$("#saved");if(s)s.textContent=t}
 window.addEventListener("beforeunload",()=>{if(Object.keys(pending).length)flush()});
 window.addEventListener("pagehide",()=>{if(Object.keys(pending).length)flush()});
