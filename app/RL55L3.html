@@ -1596,7 +1596,10 @@ function answerRows(m){const out=[],stu=VIEW==="student",rv=RV();let G=true;cons
   G=true;[["va","vaN",1],["vb","vbN",2],["vp","vpN",3]].forEach(([k,n,i])=>add("vocab","Từ vựng lượt "+i,sv(m[k+"_score"])!==""?`${m[k+"_score"]}/${C[n]} · ${fmtT(m[k+"_time"])}`:""));
   C.ex.forEach(e=>{const T=e.title.split(" · ")[0];if(e.passes>1)[1,2].forEach(k=>e.qs.forEach(q=>{G=isKey(e,q);const v=m[PKP(k,e,q.n)];add(e.id,`${T} · câu ${qN(q)} · bài nộp lượt ${k}`,v?ansLab(q,v):"",ansLab(q,q.ans),v?OKV(q,v):null)}));
     e.qs.forEach(q=>{G=isKey(e,q);const v=m[AK(e,q.n)];add(e.id,`${T} · câu ${qN(q)}: ${q.q}`,v?ansLab(q,v)+(m[UK(e,q.n)]?" 🤔":""):"",ansLab(q,q.ans),v?OKV(q,v):null)});
-    if(e.warm){const w=e.warm;G=!!rv["wr_"+e.id];add(e.id,"⓪ "+w.title,w.items.filter((t,i)=>m[WK(e)+"_"+i]).join(" · "),w.a.map(i=>w.items[i]).join(" · "),w.items.some((t,i)=>m[WK(e)+"_"+i])?w.items.every((t,i)=>!!m[WK(e)+"_"+i]===w.a.includes(i)):null)}});
+    if(e.warm){const w=e.warm;G=!!rv["wr_"+e.id];
+      if(w.type==="gap")w.items.forEach(i=>{const d=C.dict[i];d.g.forEach((g,j)=>{const v=m[DK(i,j)];const k0=Math.max(0,d.s.indexOf(g)-60),ctx=(k0?"…":"")+d.s.slice(k0,d.s.indexOf(g))+"____"+d.s.slice(d.s.indexOf(g)+g.length,d.s.indexOf(g)+g.length+40)+"…";add(e.id,`⓪ ${w.title}: ${ctx}`,v,g,v?gapOK(v,g):null)})});   /* 10/12: ⓪ điền script LT3 */
+      else if(w.type==="tick")add(e.id,"⓪ "+w.title,w.items.filter((t,i)=>m[WK(e)+"_"+i]).join(" · "),(w.a||[]).map(i=>w.items[i]).join(" · "),w.items.some((t,i)=>m[WK(e)+"_"+i])?w.items.every((t,i)=>!!m[WK(e)+"_"+i]===(w.a||[]).includes(i)):null);
+      else{const seq=sv(m[WK(e)]);if(seq)add(e.id,"⓪ "+w.title,seq.split(",").map(i=>w.items[+i]).join(" → "),w.items.join(" → "))}}});
   DRL().forEach((d,i)=>{G=!!rv["dcr_"+i];let s=d.s;if(stu&&!G)d.g.forEach(g=>s=s.replace(g,"____"));d.g.forEach((g,j)=>{const v=m[DK(i,j)];add("drill",`Điền cụm ${i+1}.${j+1}: ${s}`,v,g,v?gapOK(v,g):null)})});
   G=!!rv.trap;C.name.forEach((t,i)=>{const v=sv(m["tr_"+i]);add("trap",`${t.w} · ${t.o}`,v?TYN[+v]:"",TYN[t.a],v?+v===t.a:null)});
   G=true;C.goals.forEach((g,i)=>add("after","Tự tin · "+g,m["g_"+(i+1)]));C.can.forEach((c,i)=>add("after","Làm được · "+c,m["cd_"+i]?"✓":""));add("after","Câu em sai + nguyên nhân",m.rf);add("after","Từ cần ôn",m.vr);add("after","Điều em nhớ nhất",m.aha);
