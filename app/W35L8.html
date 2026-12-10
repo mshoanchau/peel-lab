@@ -677,6 +677,13 @@ textarea.w-ta{display:block;width:100%;box-sizing:border-box;min-height:2.6em;re
 .w-cmp>span:nth-child(3n+1){color:#5B6675;font-weight:700;font-size:.9em}
 .w-cmpx{font-family:Cambria,Georgia,serif}
 @media(max-width:700px){.w-cmp{grid-template-columns:1fr 1fr}.w-cmp>:nth-child(3n+1){grid-column:1/-1}}
+/* 11/12: từ nối trong ô Mệnh đề phụ tô vàng như ô từ nối bên dưới · tên thẻ 1 (xanh) và 3 (tím) có màu như thẻ 2 · từ đồng nghĩa trên nút chọn */
+.w-blk small mark.w-cjm{background:#FFF3C4;color:#92400E;border:1.5px solid #D97706;border-radius:5px;padding:0 4px;font-family:var(--f-mono)}
+.w-ccc.so b{color:#2563EB}.w-ccc.pu b{color:#7C3AED}
+.picks button .w-syn,.w-dch .w-syn{display:block;font-size:.82em;font-weight:700;color:#475569;margin-top:1px}
+.picks button.on .w-syn{color:inherit;opacity:.85}
+.w-dch .w-syn{display:inline;margin-left:6px}
+
 
 </style>
 </head>
@@ -1024,7 +1031,10 @@ const qH=it=>{const h=esc(it.q);if(h.indexOf("___")<0)return h;let i=0;return h.
 const beU=(t,be)=>be?esc(t).replace(new RegExp("\\b("+be.replace(/ /g,"\\s+")+")\\b","i"),'<u class="w-be">$1</u>'):esc(t);
 
 /* ---------- chọn phương án ---------- */
-const abPicks=(name,opts,dis)=>`<div class="picks" data-pk="${name}">${opts.map(v=>`<button type="button" data-v="${esc(v)}" class="${sv(MINE[name])===String(v)?"on":""}" ${dis?"disabled":""}>${esc(v)}</button>`).join("")}</div>`;
+/* 11/12: từ đồng nghĩa hiện cạnh lựa chọn ở 1.3 (lt1) và 3.2 (lt4) để HS nhìn riết cho nhớ — chỉ là nhãn, giá trị chấm không đổi */
+const SYN={lt1:{"because":"= since = as","because of":"= due to = owing to"},lt4:{"in order to":"= so as to = to"}};
+const synH=(sid,v)=>{const t=sid&&SYN[sid]&&SYN[sid][v];return t?`<small class="w-syn">${esc(t)}</small>`:""};
+const abPicks=(name,opts,dis,sid)=>`<div class="picks" data-pk="${name}">${opts.map(v=>`<button type="button" data-v="${esc(v)}" class="${sv(MINE[name])===String(v)?"on":""}" ${dis?"disabled":""}>${esc(v)}${synH(sid,v)}</button>`).join("")}</div>`;
 function bindPicks(b,after){b.querySelectorAll("[data-pk]").forEach(g=>g.querySelectorAll("button").forEach(x=>x.onclick=()=>{if(VIEW!=="student"||lockedEl(g))return;save({[g.dataset.pk]:x.dataset.v},true);g.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));if(after)after(g.dataset.pk,x.dataset.v,g)}))}
 
 /* ---------- xếp thẻ thành câu ---------- */
@@ -1046,7 +1056,7 @@ function resultH(sid,it,v){const ok=itemOK(it,v);let h=`<div class="w-res ${ok==
 function itemStu(sid,it,dis){const k=fk(sid,it),v=MINE[k],open=isOpen(sid,it);
   if(it.given)return `<div class="card w-it w-given"><div class="w-q"><span class="w-n">VD</span><div><p class="qbig">${esc(it.q.replace("___",it.a))}</p><span class="small muted">${esc(it.hint||"")} · cô cho sẵn</span></div></div></div>`;
   let inp="";
-  if(it.t==="pick")inp=abPicks(k,it.opts,dis);
+  if(it.t==="pick")inp=abPicks(k,it.opts,dis,sid);
   else if(it.t==="text")inp=`<textarea rows="1" class="w-ta" id="f_${k}" data-f="${k}" placeholder="${esc(it.hint&&it.hint.charAt(0)!=="("?it.hint:"Gõ câu trả lời…")}" autocomplete="off" autocapitalize="off" spellcheck="false"${dis?" disabled":""}>${esc(sv(v))}</textarea>`;
   else if(it.t==="order")inp=orderH(sid,it,dis);
   else if(it.t==="oops")inp=abPicks(k,["OK","OOPS"],dis)+`<div class="w-fix"${sv(v)==="OOPS"?"":" hidden"}><textarea rows="1" class="w-ta" id="f_${fxk(sid,it)}" data-f="${fxk(sid,it)}" placeholder="Viết lại cả câu cho đúng" autocomplete="off" autocapitalize="off" spellcheck="false"${dis?" disabled":""}>${esc(sv(MINE[fxk(sid,it)]))}</textarea></div>`;
@@ -1180,7 +1190,7 @@ const rx=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 /* tách câu ví dụ: phần chính · từ nối · phần sau */
 const cut=(s,w)=>{const m=String(s).replace(/\.$/,"").match(new RegExp("^(.*?)\\s+("+w+")\\s+(.*)$","i"));return m?[m[1],m[2],m[3]]:[s,"",""]};
 /* câu phức = mệnh đề chính + mệnh đề phụ */
-const cpxHeroH=()=>`<div class="w-hero">${blk("cl","Mệnh đề chính","S + V · đứng một mình được")}<b>+</b>${blk("x","Mệnh đề phụ","từ nối + … · KHÔNG đứng một mình<br>(hôm nay: because · so that · to …)")}</div>`;
+const cpxHeroH=()=>`<div class="w-hero">${blk("cl","Mệnh đề chính","S + V · đứng một mình được")}<b>+</b>${blk("x","Mệnh đề phụ",'<mark class="w-cjm">từ nối</mark> + … · KHÔNG đứng một mình<br>(hôm nay: <mark class="w-cjm">because</mark> · <mark class="w-cjm">so that</mark> · <mark class="w-cjm">to</mark> …)')}</div>`;
 /* Phần 1 · because ⇄ because of: cùng 1 câu, 2 cách nói lý do */
 const causeHeroH=()=>{const a=cut(C.t1cards[0][4],"because"),b=cut(C.t1cards[1][4],"because of");return `<div class="w-dg"><div class="w-dgrow"><span class="w-lab">+ câu</span>${blk("cl",esc(a[0]),"kết quả")}${blk("cj new",a[1])}${blk("x",esc(a[2]),"LÝ DO · S + V")}</div>
   <div class="w-dgrow"><span class="w-lab">+ danh từ</span>${blk("cl",esc(b[0]),"kết quả")}${blk("cj new",b[1])}${blk("x",esc(b[2]),"LÝ DO · cụm danh từ")}</div></div>`};
@@ -1600,8 +1610,8 @@ function grpH(gs,open,max){if(!gs.length)return "";return `<div class="w-grps">$
 function itemLive(sid,it){const f=fk(sid,it),st=$("#st_"+f),rs=$("#rs_"+f);if(!st)return;const open=isOpen(sid,it),show=RESON[cur]||open,n=answered(f),tot=prow().length;
   const ok=prow().filter(r=>itemOK(it,r[f])===true).length;
   setHTML(st,`<span class="small muted">${n}/${tot} bạn</span>${open&&n&&!it.re?` <b class="${ok===n?"w-okc":"w-badc"}">${ok}/${n} đúng</b>`:""}`);
-  if(!rs)return;if(!show){setHTML(rs,it.t==="pick"||it.t==="oops"?`<div class="w-dist">${(it.t==="oops"?["OK","OOPS"]:it.opts).map(v=>`<span class="w-dch"><span>${esc(v)}</span></span>`).join("")}</div>`:"");return}
-  let h="";if(it.t==="pick"||it.t==="oops"){const vs=it.t==="oops"?["OK","OOPS"]:it.opts;h=`<div class="w-dist">${vs.map(v=>{const c=cnt(f,v);return `<span class="w-dch${open&&v===it.a?" ok":""}" style="--w:${n?c/n*100:0}%"><i></i><span>${esc(v)} · <b>${c}</b></span></span>`}).join("")}</div>`;
+  if(!rs)return;if(!show){setHTML(rs,it.t==="pick"||it.t==="oops"?`<div class="w-dist">${(it.t==="oops"?["OK","OOPS"]:it.opts).map(v=>`<span class="w-dch"><span>${esc(v)}${synH(sid,v)}</span></span>`).join("")}</div>`:"");return}
+  let h="";if(it.t==="pick"||it.t==="oops"){const vs=it.t==="oops"?["OK","OOPS"]:it.opts;h=`<div class="w-dist">${vs.map(v=>{const c=cnt(f,v);return `<span class="w-dch${open&&v===it.a?" ok":""}" style="--w:${n?c/n*100:0}%"><i></i><span>${esc(v)}${synH(sid,v)} · <b>${c}</b></span></span>`}).join("")}</div>`;
     if(it.t==="oops"&&it.a==="OOPS"&&open)h+=grpH(groupAns(fxk(sid,it),it),true,6)}
   else h=grpH(groupAns(f,it),open,8);
   setHTML(rs,h)}
