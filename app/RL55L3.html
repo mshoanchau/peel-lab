@@ -1380,7 +1380,7 @@ const BK=(e,n)=>"b_"+e.id+"_"+n,PS=e=>+RV()["ps_"+e.id]||0;
 /* NỘP THEO TỪNG LƯỢT: lượt 1 → b_… · lượt 2 → c_… (đáp án đang làm vẫn ở a_…, lượt 2 sửa tiếp từ bài lượt 1) */
 const CK=(e,n)=>"c_"+e.id+"_"+n,PKP=(k,e,n)=>(k===1?BK:CK)(e,n),SK=(e,k)=>"s"+k+"_"+e.id;
 const curPass=e=>e.passes>1&&PS(e)>=3?2:1,isSub=(m,e,k)=>!!sv(m[SK(e,k)]);
-const pLock=e=>VIEW==="student"&&(PS(e)===0.5||PS(e)>=4||isSub(MINE,e,curPass(e)));   /* ⓪ (tick / chép chính tả): chưa cho chọn đáp án */
+const pLock=e=>VIEW==="student"&&(PS(e)<1||PS(e)>=4||isSub(MINE,e,curPass(e)));   /* ⓪ (tick / chép chính tả): chưa cho chọn đáp án */
 const passLab=(e,k)=>e.passes>1?"lượt "+k:"bài";
 function submitPass(e,k,auto){const p={[SK(e,k)]:auto?"auto":"1"};e.qs.forEach(q=>p[PKP(k,e,q.n)]=sv(MINE[AK(e,q.n)]));if(k===e.passes)p["done_"+e.id]="1";save(p,true);clearTimeout(saveT);flush()}
 function autoSubmit(e){if(VIEW!=="student")return;const any=e.qs.some(q=>sv(MINE[AK(e,q.n)]));if(!any)return;
@@ -1411,7 +1411,7 @@ const stepMap=()=>`<div class="smap"><b class="smt">🧭 Các bước</b><div cl
 const ACT={};
 function exStudent(b,e){const w=W(b);w.innerHTML=`<div class="eyebrow">${esc(e.title)} · ${esc(e.src)}</div><h1 class="lh1">${esc(e.intro)}</h1>${rubH(e)}${stepMap()}<div id="audslot" class="audslot keep"></div><div id="exdyn"></div>`;
   mountAud(w,e);exStuDyn(w,e);b.dataset.rk=rvKey()}
-function psubH(e){if(PS(e)===0.5)return"";if(PS(e)>=4&&e.passes>1&&!isSub(MINE,e,1)&&!isSub(MINE,e,2))return"";const k=curPass(e),done=isSub(MINE,e,k),n=e.qs.length,a=e.qs.filter(q=>sv(MINE[AK(e,q.n)])).length,L=passLab(e,k);
+function psubH(e){if(PS(e)<1)return PS(e)===0.5?"":`<p class="small muted">⏳ Đọc đề trước — cô bật lượt nghe rồi mới chọn đáp án.</p>`;if(PS(e)>=4&&e.passes>1&&!isSub(MINE,e,1)&&!isSub(MINE,e,2))return"";const k=curPass(e),done=isSub(MINE,e,k),n=e.qs.length,a=e.qs.filter(q=>sv(MINE[AK(e,q.n)])).length,L=passLab(e,k);
   const hist=e.passes>1&&k===2&&isSub(MINE,e,1)?`<span class="small muted">✓ Đã nộp lượt 1 (${e.qs.filter(q=>sv(MINE[BK(e,q.n)])).length}/${n} câu)</span>`:"";
   if(PS(e)>=4)return `<div class="psub ok keep">✓ ${e.passes>1?"Đã nộp lượt 1"+(isSub(MINE,e,2)?" và lượt 2":""):"Đã nộp bài"} — giờ xem lời giải cô mở.</div>`;
   return `<div class="psub${done?" ok":""} keep">${hist}${done?`<b>✓ Đã nộp ${L}</b>${MINE[SK(e,k)]==="auto"?' <span class="small muted">(máy tự nộp)</span>':""}<button type="button" class="btn ghost sm keep" data-psub="${k}|undo">✎ Sửa lại</button>`
@@ -1424,7 +1424,7 @@ function optsStu(e,q,op){const v=sv(MINE[AK(e,q.n)]),dis=op||pLock(e),h=HOLD(e);
   return `<div class="mco">${lets(q).map(x=>`<button type="button" class="mcb${on.includes(x)?" on":""}${op&&ok.includes(x)?" ok":""}${op&&on.includes(x)&&!ok.includes(x)?" bad":""}${h===x&&!q.pick?" hold":""}" data-ch="${q.n}|${x}" ${dis?"disabled":""}><b>${x}</b><span>${oTxt(e,q,x)}</span></button>`).join("")}</div>`}
 const pickMsg=(q,v)=>{const k=sv(v).split(",").filter(Boolean).length;return q.pick?`<span class="chipx">đã chọn ${k}/${q.pick}</span>`:""};
 function exStuDyn(w,e){const d=w.querySelector("#exdyn");if(!d)return;autoSubmit(e);const SY=saveScroll(d),open=new Set(e.qs.filter(q=>isOpen(e,q)).map(q=>q.n)),act=ACT[e.id]||e.qs[0].n;ACT[e.id]=act;
-  const wOnly=e.warm&&PS(e)<1;
+  const wOnly=e.warm&&PS(e)===0.5;
   patchHTML(d,`${stuStage(e)}${wOnly?warmH(e,false):e.warm&&RV()["wr_"+e.id]&&(!e.warm.script||PS(e)>=4)?`<details class="keep wdone"><summary>⓪ ${esc(e.warm.title)} — xem lại đáp án</summary>${warmH(e,false)}</details>`:""}
    ${e.hold&&(PS(e)===2||PS(e)===3)?`<div class="card warm"><b>🫴 Mỗi người một phương án</b><p class="small">Số 1 giữ A · số 2 giữ B · số 3 giữ C. Lượt 2: nghe xem phương án em giữ được nhắc thế nào.</p><div class="picks">${["A","B","C"].map(x=>`<button type="button" class="${HOLD(e)===x?"on":""}" data-hold="${x}">Em giữ ${x}</button>`).join("")}</div></div>`:""}
    <div class="mcs${PS(e)===0.5?" wdim":""}">${PS(e)<1?preH(e):mkH(e)}
@@ -1819,7 +1819,7 @@ function exPresDyn(b,e){const d=b.querySelector("#exdyn");if(!d)return;const SY=
       ${op?`<details data-dop="${e.id}|${q.n}"${DOPEN.has(e.id+"|"+q.n)?" open":""}><summary>📖 Lời giải</summary>${explain(e,q,!!e.script)}</details>`:""}</div>`}).join("");
   const bar=`<div class="actions"><button type="button" class="btn ghost sm" id="openall">${all?"🙈 Ẩn hết đáp án":"🔓 Mở hết đáp án"}</button><button type="button" class="btn ${rv["au_"+e.id]?"":"ghost "}sm" id="audstu">${rv["au_"+e.id]?"🎧 HS đang nghe lại được · tắt":"🎧 Cho HS nghe lại trên máy"}</button><span class="small subc">📤 ${two?`Lượt 1: <b>${subCount(e,1)}/${n}</b> · Lượt 2: <b>${subCount(e,2)}/${n}</b> đã nộp`:`<b>${subCount(e,1)}/${n}</b> đã nộp`}</span></div>`;
   const holdN=e.hold&&(st===2||st===3)?`<p class="small"><b>🫴 Mỗi người một phương án:</b> ${["A","B","C"].map(x=>`giữ ${x}: <b>${cnt("hold_"+e.id,x)}</b>`).join(" · ")}</p>`:"";
-  patchHTML(d,`${stageBar(e)}${coachH(e.coach,e.label)}${e.warm&&st<1?warmH(e,true):e.warm&&rv["wr_"+e.id]&&(!e.warm.script||st>=4)?`<details class="wdone"><summary>⓪ ${esc(e.warm.title)} — xem lại đáp án</summary>${warmH(e,true)}</details>`:""}${focus}${holdN}${gain}${preH(e)}${bar}
+  patchHTML(d,`${stageBar(e)}${coachH(e.coach,e.label)}${e.warm&&st===0.5?warmH(e,true):e.warm&&rv["wr_"+e.id]&&(!e.warm.script||st>=4)?`<details class="wdone"><summary>⓪ ${esc(e.warm.title)} — xem lại đáp án</summary>${warmH(e,true)}</details>`:""}${focus}${holdN}${gain}${preH(e)}${bar}
    ${open.size&&e.script?`<div class="split2 lsplit" style="--lw:${100-SPLITW}%"><div class="lcol">${script}</div><div class="gut" title="Kéo để đổi độ rộng · nhấp đúp = mặc định"><i></i></div><div class="rcol">${cards}</div></div>`:`<div class="mcg">${cards}</div>${script}`}`);
   d.querySelectorAll(".lqc").forEach(c=>c.onclick=ev=>{if(ev.target.closest("button,details"))return;ANCH=+c.dataset.q;TQ[e.id]=+c.dataset.q;exPresDyn(b,e)});
   d.querySelectorAll("[data-orv]").forEach(x=>x.onclick=()=>{const q=+x.dataset.orv,k=OK(e,q);ANCH=q;TQ[e.id]=q;if(!RV()[k]){DOPEN.add(e.id+"|"+q);RESON[cur]=false}setRV(k,!RV()[k])});
