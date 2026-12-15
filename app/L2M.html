@@ -463,7 +463,9 @@ const prow=()=>(PUB&&PUB.rows)||[];
 const pending={};let saveT=0;
 function save(patch,now){Object.assign(MINE,patch);Object.assign(pending,patch);LS.set("draft-"+L+CL+ME,MINE);LS.set(PK(),Object.assign(LS.get(PK(),{}),patch));setSaved("Đang lưu…");clearTimeout(saveT);saveT=setTimeout(flush,now?50:2500)}
 const INFL={};/* 09/12/2026: ô đang gửi lên máy chủ — nút Nộp chỉ báo “Đã nộp” khi máy chủ đã nhận */
-function gateRefresh(){try{document.querySelectorAll("#board button").forEach(x=>{if(x._gate)x._gate.mask()})}catch(e){}}
+function gateRefresh(){try{document.querySelectorAll("#board button").forEach(x=>{if(x._gate)x._gate.mask()});document.querySelectorAll("#board .submitbar[data-sid]").forEach(sbWait)}catch(e){}}
+/* 15/12/2026: “Nộp phần này” chỉ báo “Đã nộp” khi máy chủ đã nhận */
+function sbWait(bar){const k="done_"+bar.dataset.sid,w=k in pending||k in INFL,t=bar.querySelector(".sbt"),m=bar.querySelector(".sbm");if(!t)return;t.textContent=w?"⏳ Đang gửi bài cho cô…":"✓ Em đã nộp phần này";if(m)m.textContent=w?"Đừng tắt trang. Mạng ổn là bài tự gửi.":"Cô đang xem bài. Muốn sửa thì bấm “Sửa lại”."}
 let saveFly=false;/* 11/12/2026: mỗi máy HS chỉ 1 lệnh lưu đang chạy */
 function flush(){if(saveFly)return;const p=Object.assign({},pending);if(!Object.keys(p).length)return;Object.keys(p).forEach(k=>{delete pending[k];INFL[k]=p[k]});saveFly=true;
   call("api_save",L,CL,ME,p).then(()=>{Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k]});gateRefresh();const u=LS.get(PK(),{});Object.keys(p).forEach(k=>{if(JSON.stringify(u[k])===JSON.stringify(p[k]))delete u[k]});LS.set(PK(),u)}).then(()=>{saveFly=false;if(Object.keys(pending).length){clearTimeout(saveT);saveT=setTimeout(flush,400)}else setSaved("Đã lưu ✓ "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}))}).catch(()=>{saveFly=false;Object.keys(p).forEach(k=>{if(INFL[k]===p[k])delete INFL[k];if(!(k in pending))pending[k]=p[k]});gateRefresh();setSaved("Chưa lưu được — đang thử lại");clearTimeout(saveT);saveT=setTimeout(flush,4000)})}
@@ -553,9 +555,10 @@ function fbHTML(r,id){const t=r["fb_"+id],sg=sugParse(r["sug_"+id]);return (t?`<
 function drawFb(id,el){el=el||$("#fbslot");if(!el)return;const h=fbHTML(MINE,id);if(el._h!==h){el._h=h;el.innerHTML=h}}
 function refreshSubmit(id){const o=$("#board .submitbar");if(o)o.replaceWith(submitBar(id))}
 function submitBar(id){const bar=document.createElement("div");const done=MINE["done_"+id]==="1";bar.className="submitbar"+(done?" done":"");
-  bar.innerHTML=done?`<b>✓ Em đã nộp phần này</b><span class="small muted">Cô đang xem bài. Muốn sửa thì bấm “Sửa lại”.</span><button class="btn ghost" type="button" style="margin-left:auto">✎ Sửa lại</button>`
+  bar.dataset.sid=id;bar.innerHTML=done?`<b class="sbt">✓ Em đã nộp phần này</b><span class="small muted sbm">Cô đang xem bài. Muốn sửa thì bấm “Sửa lại”.</span><button class="btn ghost" type="button" style="margin-left:auto">✎ Sửa lại</button>`
     :`<span class="small">Làm xong thì bấm nộp để cô biết em đã xong.</span><button class="btn" type="button" style="margin-left:auto">✓ Nộp phần này</button>`;
   bar.querySelector("button").onclick=()=>{flush();save({["done_"+id]:done?"":"1"},true);sGo(id)};
+  if(done)sbWait(bar);
   if(done)setTimeout(()=>{const b=$("#board");b.classList.add("locked");b.querySelectorAll("input,textarea,select,button").forEach(el=>{if(!el.closest(".submitbar")&&!el.classList.contains("resetbtn"))el.disabled=true})},0);
   else $("#board").classList.remove("locked");
   return bar}
