@@ -744,6 +744,20 @@ mark.w-vg{background:#DDF3E4;color:#1E7A3C;font-weight:800;border-radius:4px;pad
 @media(max-width:700px){.w3t{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:.84em}.w3l{grid-column:1/-1;margin-top:4px}.w3l:empty{display:none}.w3c{padding:7px;border-radius:10px;overflow-wrap:break-word}.w3c i{font-size:1em}}
 
 .w-more{margin-top:8px}.w-more summary{cursor:pointer;font-weight:700;color:var(--P)}
+/* điện thoại: thanh nút (Ghi nhớ, Tổng hợp, Các bước…) luôn hiện khi kéo xuống; hàng tên bài + tên học viên trôi đi cho đỡ chật */
+@media (max-width:900px){
+.bar{position:sticky;top:-62px;z-index:10;gap:4px 8px;padding-block:6px}
+.bar .brand,.bar .who{flex:0 0 100%;max-width:100%;height:25px;line-height:25px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar .spacer{display:none}
+.bar .tools{flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 3px}
+.bar .tools::-webkit-scrollbar{display:none}
+.bar .tbtn{flex:none;min-height:34px;padding:6px 11px}
+.bar .steps{position:absolute;left:0;right:0;top:100%;max-height:62vh;overflow:auto;background:var(--bg);padding:8px;border-radius:0 0 16px 16px;box-shadow:0 14px 30px rgba(40,30,90,.18)}
+.bar .steps button{font-size:.8em;padding:7px 12px;white-space:normal;text-align:left}
+.w-bankbar{top:54px}
+.bar #out{order:1}
+}
+@media (max-width:480px){.bar .tools{gap:4px}.bar .tbtn{font-size:.74em;padding:6px 8px}}
 
 </style>
 </head>
@@ -2273,13 +2287,16 @@ function rvClear(){RVL={};RVT=Date.now();if(PUB&&PUB.state)PUB.state.rv={};RESON
 
 /* ---------- cùng bản: trang mở từ trước khi cô cập nhật bài thì báo “có bản mới” (cả máy cô và máy học viên) ----------
    So WLVER (build.py ghi vào trang) với app/<bài>.ver.html trên trang chính; xem lúc mở, mỗi 3 phút và khi quay lại tab. */
-const WLVER="156070cc2e71";
+const WLVER="3e26bba54e1b";
 function verBar(){if(document.getElementById("w-ver"))return;const t=VIEW!=="student",d=document.createElement("div");d.id="w-ver";d.className="w-ver";
   d.innerHTML=`<span>🔄 <b>${t?"Web của cô đang là bản cũ.":"Bài này vừa được cập nhật."}</b> ${t?"Tải lại để giống máy học viên (bài của lớp vẫn còn).":"Tải lại để giống màn hình của cô (bài em làm vẫn còn)."}</span><button type="button" class="btn">Tải lại</button>`;
   d.querySelector("button").onclick=()=>{try{if(VIEW==="student"&&Object.keys(pending).length)flush()}catch(e){}setTimeout(()=>location.reload(),VIEW==="student"?900:50)};document.body.appendChild(d)}
 let verT=0;function verCheck(){if(!HOST_URL||Date.now()-verT<20000)return;verT=Date.now();
   fetch(HOST_URL+"app/"+L+".ver.html",{cache:"no-cache"}).then(r=>r.ok?r.text():"").then(x=>{const v=(x.match(/[0-9a-f]{12}/)||[""])[0];if(v&&v!==WLVER)verBar()}).catch(()=>{})}
 setTimeout(verCheck,4000);setInterval(verCheck,180000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verCheck()});
+/* điện thoại: bảng Các bước mở đè lên bài → chọn màn hoặc chạm ra ngoài thì tự đóng */
+document.addEventListener("click",e=>{const B=document.body,t=e.target;if(innerWidth>900||!B.classList.contains("showsteps")||!t.closest||t.closest("#tSteps")||(t.closest("#steps")&&!t.closest("#steps button")))return;
+  B.classList.remove("showsteps");const b=document.getElementById("tSteps");if(b)b.setAttribute("aria-expanded","false")});
 
 </script>
 </body>
