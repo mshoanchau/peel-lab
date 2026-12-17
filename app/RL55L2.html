@@ -1104,12 +1104,16 @@ const audOK=e=>VIEW!=="student"||!!RV()["au_"+e.id];
 /* 1 thẻ audio / bài — chuyển node giữa các lần vẽ lại để không ngắt tiếng.
    Audio kèm trong web: bản thật lấy từ máy chủ 5.5 (file app_<bài>a<tên>, nạp khi cần) · bản chạy thử lấy audio/<tên>.m4a */
 const AUD={},AURL={};
+/* kho audio riêng (máy chủ chính gần đầy): build.py điền link; quá 30 giây thì gọi lại, tối đa 3 lượt */
+const AUDIO_URL=["https:","","script.google.com","macros","s","AKfycby40cEG0BCW2bVyPylb_DXXsV5Fv-e03rPnkwwPYw9xDBPy6QbAv3zetHT1HKsDjGrCbA","exec"].join("/");
+const audCall=name=>{if(!AUDIO_URL)return call("api_app",name);const go=n=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
+  return fetch(AUDIO_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"api_app",args:[name]}),signal:ac.signal}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);return j.data}).finally(()=>clearTimeout(t)).catch(e=>{if(n<3)return go(n+1);throw e})};return go(1)};
 /* audio tải 1 lần rồi NHỚ trong trình duyệt (mở lại trang không phải tải lại); đổi audio → mã AUDV đổi → tải bản mới */
 const AUDV="4dd5c93a",CACHEOK=MODE==="api"&&"caches" in window;
 async function bigGet(key,load){const u=["https:","","rl55.cache",AUDV,L,key].join("/");   /* KHÔNG viết liền 2 dấu gạch chéo trong mã: Google cắt phần sau như chú thích */
   if(CACHEOK)try{const c=await caches.open("rl55-audio"),r=await c.match(u);if(r)return r.blob();const b=await load();c.keys().then(ks=>ks.forEach(k=>{if(k.url.includes("/"+L+"/")&&!k.url.includes(AUDV))c.delete(k)}));c.put(u,new Response(b)).catch(()=>{});return b}catch(e){}
   return load()}
-const audBlob=e=>AURL[e.aid]||(AURL[e.aid]=bigGet(e.aid,()=>(MODE!=="mock"&&C.audioApi?call("api_app",C.audioApi+e.aid):Promise.resolve((C.audioBase||"")+e.audio)).then(u=>fetch(u)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})).then(b=>URL.createObjectURL(b)).catch(x=>{AURL[e.aid]=null;throw x}));
+const audBlob=e=>AURL[e.aid]||(AURL[e.aid]=bigGet(e.aid,()=>(MODE!=="mock"&&C.audioApi?audCall(C.audioApi+e.aid):Promise.resolve((C.audioBase||"")+e.audio)).then(u=>fetch(u)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})).then(b=>URL.createObjectURL(b)).catch(x=>{AURL[e.aid]=null;throw x}));
 function audSrc(e,a){a.dataset.ld="1";audBlob(e).then(u=>{a.src=u;delete a.dataset.ld;document.querySelectorAll(".audld").forEach(x=>x.remove())}).catch(()=>{if(AUD[e.id]===a)delete AUD[e.id];toast("Chưa tải được audio — kiểm tra mạng rồi mở lại màn này")})}
 /* máy cô: tải trước giọng Emma + mọi bài nghe lúc rảnh → bấm ▶ là phát ngay */
 /* tạo sẵn mọi cột trong Sheet của lớp → HS lưu bài không phải xếp hàng chờ tạo cột */
@@ -1138,7 +1142,7 @@ function enVoice(){if(VO)return VO;const vs=(window.speechSynthesis&&speechSynth
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{VO=null};
 /* giọng Microsoft Emma (tạo sẵn bằng tts_build.py, 1 gói nạp khi cần); thiếu câu nào thì dùng giọng của máy */
 let TTSP=null;const TTSA=new Audio();
-function ttsPack(){return TTSP||(TTSP=bigGet("tts",()=>(MODE!=="mock"&&C.audioApi?call("api_app",C.audioApi+"tts"):fetch((C.audioBase||"")+"tts.json").then(r=>r.text())).then(t=>new Blob([t]))).then(b=>b.text()).then(t=>JSON.parse(t)).catch(()=>{TTSP=null;return {}}))}
+function ttsPack(){return TTSP||(TTSP=bigGet("tts",()=>(MODE!=="mock"&&C.audioApi?audCall(C.audioApi+"tts"):fetch((C.audioBase||"")+"tts.json").then(r=>r.text())).then(t=>new Blob([t]))).then(b=>b.text()).then(t=>JSON.parse(t)).catch(()=>{TTSP=null;return {}}))}
 function say(t,rate,times){ttsPack().then(P=>{const u=P[t];if(!u){sayTTS(t,rate,times);return}Object.values(AUD).forEach(a=>a.pause());let n=times||1;
   TTSA.onended=()=>{if(--n>0)setTimeout(()=>{TTSA.currentTime=0;TTSA.play().catch(()=>{})},700)};if(TTSA.src!==u)TTSA.src=u;TTSA.currentTime=0;TTSA.playbackRate=(rate||1)<.75?.72:PBR;TTSA.play().catch(()=>{})})}
 function sayTTS(t,rate,times){if(!window.speechSynthesis){toast("Máy này chưa có giọng đọc — cô đọc mẫu nhé");return}speechSynthesis.cancel();for(let i=0;i<(times||1);i++){const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";const v=enVoice();if(v)u.voice=v;u.rate=rate||.9;speechSynthesis.speak(u)}}
