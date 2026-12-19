@@ -775,7 +775,7 @@ const vSent=v=>esc(v.use).replace(esc(v.hl||v.en),m=>`<mark class="vhl">${m}</ma
 function vocabGame(b,stu){
   const V=C.vocab,ord=C.display.vocabViOrder;let sel=null,done=new Set(),t0=0,miss=0;
   b.innerHTML=`<div class="eyebrow">Từ vựng chủ đề <span class="time">${screenMeta("vocab")[2]}'</span></div><h1>Word Match: đoán nghĩa cụm tô vàng trong câu</h1>
-   <div class="fast"><b>Cách chơi</b>① Đọc cả câu, bấm 1 câu <b>TIẾNG ANH</b> ở cột trái → ② bấm <b>nghĩa của cụm tô vàng</b> ở cột phải. Các câu này sẽ gặp lại trong câu chuyện và bài mẫu.</div>
+   <div class="fast"><b>Cách chơi</b>① Đọc cả câu, bấm 1 câu <b>TIẾNG ANH</b> ở cột trái → ② bấm <b>nghĩa của cụm tô vàng</b> ở cột phải. Các cụm này dùng lại được khi em viết bài.</div>
    <div class="mhead"><span>① Câu tiếng Anh (bấm trước)</span><span>② Nghĩa của cụm tô vàng</span></div>
    <div class="match" id="mt">${V.map((v,i)=>`<button type="button" data-en="${i}"><span class="vsent">${vSent(v)}</span><span class="pos">(${esc(v.pos||"n")})</span>${v.rel?`<span class="rel">${esc(v.rel)}</span>`:""}</button><button type="button" data-vi="${ord[i]}">${esc(V[ord[i]].vi)}</button>`).join("")}</div>
    <p class="hint" id="vhint"></p>
@@ -1687,7 +1687,7 @@ function wordDiff(a,b){const A=String(a||"").replace(/\s+/g," ").trim().split(" 
   while(i<n)ops.push(["-",A[i++]]);while(j<m)ops.push(["+",B[j++]]);
   const out=[];ops.forEach(([t,w])=>{const last=out[out.length-1];if(last&&last[0]===t)last[1].push(w);else out.push([t,[w]])});
   return out.map(([t,ws])=>{const x=esc(ws.join(" "));return t==="="?x:t==="-"?`<del class="dl">${x}</del>`:`<ins class="in">${x}</ins>`}).join(" ")}
-const SPOT_TAGS=["P","E","Ex","L","✗ lặp ý","✗ từ tuyệt đối","✗ không khớp quan điểm"];
+const SPOT_TAGS=["P","E","Ex","L","✗ lặp ý","✗ từ tuyệt đối","✗ không khớp ý chính"];
 function spotField(step,r){if(C.body&&C.body[step])return C.body[step].field;if(step==="before")return"before";if(step==="openw")return"openp";if(step==="concl")return"concl";if(step==="essay")return r.essay_full||r.essay_full_wc?"essay_full":null;if(step==="circular")return"circ_fix";if(step==="exit")return"hw";
   if(step==="write"||step==="peer"||step==="spot"){if(r.essay_full||r.essay_full_wc)return"essay_full";if(r.b2p||r.b2p_wc)return"b2p";if(r.b1p||r.b1p_wc)return"b1p"}if(step==="write"||step==="peer"||step==="spot")return r.para2||r.para2_wc?"para2":(r.para||r.para_wc?"para":null);return null}
 function pickForSpot(r,step){const f=spotField(step,r);if(!f)return;if(cur!=="spot")SPOTBACK=cur;call("api_setState",L,CL,PIN,{spot:{name:r.name,field:f,step:step==="spot"?"write":step},step:"spot"}).catch(()=>{});
