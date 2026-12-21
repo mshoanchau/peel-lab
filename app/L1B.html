@@ -1030,7 +1030,7 @@ function summaryHTML2(){
   const dl=passed("deb2")?"deb2":"deb1";
   const ideas=(passed("deb2")?tbl(["Bước","Tự hỏi","Ý này dùng ở câu"],DB.recap.map(r=>[`<b>${esc(r[0])}</b>`,esc(r[1]),esc(r[2])]))+`<p class="small">${esc(DB.recapNote)}</p>`:"")+dMeth("")
     +box("Dàn ý mẫu",dModel(dl))+(VIEW==="student"?box("Dàn ý của em",passed("myout")?oTbl(k=>oVal(MINE,k)):dMine(dl,true)):"")
-    +(passed("match")?box(esc(M3.ask),`<p class="small" style="margin:0">${M3.rules.map(esc).join("<br>")}<br>⚠️ ${esc(M3.trap[0])}<br>${esc(M3.trap[2])}</p>`):"");
+    +(passed("match")?box(esc(capF(M3.ask)),`<p class="small" style="margin:0">${M3.rules.map(esc).join("<br>")}<br>⚠️ ${esc(M3.trap[0])}<br>${esc(M3.trap[2])}</p>`):"");
   const op3=(s,f)=>tbl(cut(["Ý kiến của em","Khung","Câu mẫu"]),(C.directions.length>2?[2,0,1]:[0,1]).map(i=>C.directions[i]).map(d=>cut([`<b class="small">${esc(d[0])}</b>`,`<span class="mono small">${hlConn(esc(d[f]))}</span>`,`<i class="small">${hlConn(esc(d[s]))}</i>`])));
   const writing=(`<h3>Mở bài</h3>`+tbl(cut(["Câu","Khung","Câu mẫu"]),oSl.map(x=>cut([`<b class="small">${esc(x.label)}</b>`,`<span class="mono small">${hlConn(esc(x.frame))}</span>`,`<i class="small">${hlConn(esc(x.sample))}</i>`]))))
     +`<p class="small" style="margin:8px 0 4px"><b>Câu 2 mở bài theo ý kiến của em</b></p>`+op3(2,4)+(`<h3>Thân bài 1 - ${esc(sideLab("A"))}</h3>`+fr(F.b1,C.modelPos))+(`<h3>Thân bài 2 - ${esc(sideLab("B"))}</h3>`+fr(F.two,C.modelNeg2))
