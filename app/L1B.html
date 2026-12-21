@@ -1160,11 +1160,13 @@ function showTopic(){const A=C.analysis||{rows:[],para:[]},anOk=VIEW!=="student"
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
 function showSummary(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card sumdoc" style="font-size:.9em;line-height:1.55"><div class="actions"><h2 style="font-size:1.4em">📘 Tổng hợp kiến thức - ${esc(L)}</h2>${VIEW==="student"?"":`<button class="btn ghost" type="button" data-sumall>${SUMALL?"Chỉ hiện bước đã học":"Hiện đủ cả bài"}</button>`}<button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div class="tw">${summaryHTML()}</div></div>`;
   m.onclick=e=>{if(e.target.closest("[data-sumall]")){SUMALL=!SUMALL;m.remove();showSummary();return}if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);const k=cur==="wr"&&m.querySelector("[data-tpl]");if(k)k.closest("section").scrollIntoView({block:"start"})}
+/*PDFDL*/const pdfOk=()=>VIEW!=="student"||MINE.done_essay==="1"||maxStep()>=SCREENS.length-1;
+function downloadPDF(){if(!pdfOk())return;const u=(HOST_URL||"")+"app/pdf/"+L+".pdf",b=$("#dlp"),t0=b?b.textContent:"";if(b)b.textContent="⏳ Đang tải PDF…";fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(x=>{dl(`PEEL Lab ${L} - Tổng hợp kiến thức.pdf`,x);if(b)b.textContent="✓ Đã tải PDF"}).catch(()=>{window.open(u,"_blank");if(b)b.textContent=t0})}
 function showDownload(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card" style="font-size:1em;max-width:520px"><div class="actions"><h2 style="font-size:1.3em">⬇ Tải bài của em</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
-   <p class="small muted">File gồm: tất cả câu trả lời của em + nhận xét của cô + trang Tổng hợp kiến thức (các bước cả lớp đã học).</p>
-   <div class="actions"><button class="btn" id="dlw" type="button">📄 Tải bản Word (.doc)</button><button class="btn ghost" id="dlc" type="button">📊 Tải bản bảng tính (.csv)</button></div>
+   <p class="small muted">📘 PDF: Tổng hợp kiến thức cả bài. 📄 Word: tất cả câu trả lời của em + nhận xét của cô + trang Tổng hợp (bấm Word là tải kèm PDF).</p>
+   <div class="actions"><button class="btn" id="dlp" type="button"${pdfOk()?"":" disabled"}>📘 Tổng hợp kiến thức (.pdf)</button></div><p class="small muted" id="dlpn">${pdfOk()?"Bản PDF chỉ để đọc và in, không sửa được.":"🔒 Bản PDF Tổng hợp kiến thức mở khi em nộp xong bài viết."}</p><div class="actions"><button class="btn ghost" id="dlw" type="button">📄 Tải bản Word (.doc)</button><button class="btn ghost" id="dlc" type="button">📊 Tải bản bảng tính (.csv)</button></div>
    <p class="small muted">Bản Word mở được bằng Word hoặc Google Docs; bản .csv mở bằng Excel hoặc Google Sheets.</p></div>`;
-  m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);$("#dlw").onclick=downloadWord;$("#dlc").onclick=downloadCSV}
+  m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);$("#dlw").onclick=()=>{downloadWord();if(pdfOk())setTimeout(downloadPDF,800)};$("#dlp").onclick=downloadPDF;$("#dlc").onclick=downloadCSV}
 function boardView(b,present){if(SIDES)return boardView2(b,present);
   const cards=prow().filter(r=>r.card_what&&isDone(r,"stories"));const isPlus=c=>String(c.card_side||"").includes("＋");
   const plus=cards.filter(isPlus),minus=cards.filter(c=>!isPlus(c));
@@ -1222,7 +1224,8 @@ function evsexGame(b,stu){
 }
 /* ---------- L3: nối 2 thân bài ↔ quan điểm khớp ---------- */
 const MNUM=i=>"①②③④⑤⑥⑦⑧⑨"[i]||String(i+1);
-function matchGame(b,stu){
+let MKEY=false;/*MKEY*/
+function matchGame(b,stu){if(!stu)MKEY=false;
   const M=C.match,Ca=M.causes,So=M.solutions,ord=M.viOrder||So.map((_,i)=>i),LT=i=>"ABCDEFGHIJ"[ord.indexOf(i)],traps=So.filter(x=>x[1]<0).length;
   const pr=So.map((_,i)=>{const v=stu&&MINE.match?String(MINE.match)[i]:"";return v&&v!=="-"?+v:null});let sel=null;
   b.innerHTML=`${scrHead("match","Lên ý - "+DB.method.name)}<h1>${esc(M.head)}</h1>${topicBox()}${dMeth("match")}${dHow(DB.match)}<details class="card tint" open><summary><b>📝 ${stu?"2 thân bài trong dàn ý của em":"3 luận điểm của cả lớp"}</b></summary>${stu?dMine("match"):dRead(c=>(dGiv(c.s,c.q)||[""])[0],"deb1")}</details>${opBox(stu)}<h2 style="margin:10px 0 4px">② ${esc(M.title)}</h2>
@@ -1250,8 +1253,8 @@ function matchGame(b,stu){
     if(stu){if(MINE.match_score==null||MINE.match_score==="")save({match_score:ok},true);else $("#mres").textContent+=` - điểm podium giữ lần đầu: ${MINE.match_score}/${Ca.length}`}if(ok===Ca.length&&tr===traps)burst()};
   $("#mchk").onclick=()=>{if(stu&&Ca.some((_,ci)=>!pr.includes(ci))){$("#mres").textContent=`Em nối đủ ${Ca.length} cặp thân bài rồi bấm Nộp đáp án nhé.`;$("#mres").className="result bad";return}check()};
   const ma=$("#mans");if(ma){const clr=i=>{pr[i]=null;const x=b.querySelector(`#cm [data-vi="${i}"]`);x.classList.remove("right","wrong");const w=x.querySelector(".why");w.hidden=true;w.innerHTML=""};
-    revealToggle(ma,()=>{So.forEach((s,i)=>{pr[i]=s[1]<0?null:s[1]});sel=null;draw();check();b.querySelectorAll("#cm [data-vi] .why").forEach(w=>{w.insertAdjacentHTML("beforeend",hideTag());const h=w.querySelector(".ahide");h.onclick=e=>{e.stopPropagation();clr(+w.closest("[data-vi]").dataset.vi);draw()}});$("#mres").textContent="Bấm 🙈 ẩn ở 1 ô để ẩn riêng ô đó."},
-      ()=>{So.forEach((s,i)=>clr(i));b.querySelectorAll("#cm .right,#cm .wrong").forEach(x=>x.classList.remove("right","wrong"));sel=null;draw();$("#mres").textContent="";$("#mres").className="result"})}
+    revealToggle(ma,()=>{MKEY=true;if(PV_LIVE.match)PV_LIVE.match();So.forEach((s,i)=>{pr[i]=s[1]<0?null:s[1]});sel=null;draw();check();b.querySelectorAll("#cm [data-vi] .why").forEach(w=>{w.insertAdjacentHTML("beforeend",hideTag());const h=w.querySelector(".ahide");h.onclick=e=>{e.stopPropagation();clr(+w.closest("[data-vi]").dataset.vi);draw()}});$("#mres").textContent="Bấm 🙈 ẩn ở 1 ô để ẩn riêng ô đó."},
+      ()=>{MKEY=false;if(PV_LIVE.match)PV_LIVE.match();So.forEach((s,i)=>clr(i));b.querySelectorAll("#cm .right,#cm .wrong").forEach(x=>x.classList.remove("right","wrong"));sel=null;draw();$("#mres").textContent="";$("#mres").className="result"})}
   draw();
 }
 /* ---------- L2+: Tuyệt đối hay vừa phải? (cùng cơ chế với E hay Ex) ---------- */
@@ -2024,7 +2027,7 @@ const PV_LIVE={
  evsex(){const el=$("#est");if(!el)return;const F=C.functions.evsex,ord=C.display.evsexOrder;const rs=D("evsex");
    hbars(el,ord.map((k,i)=>{const want=F[k][0]==="E"?"E":"X";const ok=rs.filter(r=>String(r.evsex)[i]===want).length;return{label:`Câu ${i+1} ${chip(F[k][0])}`,total:rs.length||1,right:`${ok}/${rs.length}`,parts:[{v:ok,color:"var(--E)"},{v:rs.length-ok,color:"var(--Lbg)"}]}}))},
  match(){opLive();const el=$("#mcst");if(!el)return;const M=C.match,ord=M.viOrder||M.solutions.map((_,i)=>i),rs=D("match");
-   hbars(el,ord.map((si,j)=>{const s=M.solutions[si],ok=rs.filter(r=>{const v=String(r.match||"")[si];return s[1]<0?(!v||v==="-"):v===String(s[1])}).length;return{label:`<b>${"ABCDEFGHIJ"[j]}</b> ${esc(s[0])}${s[1]<0?" - <i>bẫy</i>":" → "+MNUM(s[1])}`,total:rs.length||1,right:`${ok}/${rs.length}`,parts:[{v:ok,color:"var(--E)"},{v:rs.length-ok,color:"var(--Lbg)"}]}}))},
+   hbars(el,ord.map((si,j)=>{const s=M.solutions[si],ok=rs.filter(r=>{const v=String(r.match||"")[si];return s[1]<0?(!v||v==="-"):v===String(s[1])}).length;return{label:`<b>${"ABCDEFGHIJ"[j]}</b> ${esc(s[0])}${MKEY?(s[1]<0?" - <i>bẫy</i>":" → "+MNUM(s[1])):""}`,total:rs.length||1,right:`${ok}/${rs.length}`,parts:[{v:ok,color:"var(--E)"},{v:rs.length-ok,color:"var(--Lbg)"}]}}))},
  hedge(){const el=$("#hst");if(!el)return;const H=C.hedge,rs=D("hedge");
    hbars(el,H.order.map((k,i)=>{const ok=rs.filter(r=>String(r.hedge||"")[i]===H.items[k][0]).length;return{label:`Câu ${i+1} ${H.items[k][0]==="T"?'<span class="chip cL">✗</span>':'<span class="chip cE">✓</span>'}`,total:rs.length||1,right:`${ok}/${rs.length}`,parts:[{v:ok,color:"var(--E)"},{v:rs.length-ok,color:"var(--Lbg)"}]}}))},
  ladder(){ladLive();const el=$("#lst2");if(!el)return;const LL=C.display.ladderLetters;const rs=D("ladder");const ok=rs.filter(r=>String(r.ladder).split("").every((k,i)=>LL[k]===i+1)).length;
