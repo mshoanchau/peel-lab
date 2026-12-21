@@ -2870,7 +2870,7 @@ function fromBox(ids,stu){const L0=OLAB();return `<div class="small" style="marg
 function bodySlots(id){const B=C.body[id],md=C[B.model];return C.frames[B.frames].map(f=>({id:f.slot,chip:f.slot,label:f.role,frame:f.frame,from:f.from||[],cue:(B.cues||{})[f.slot],note:f.tip,sample:(md.find(x=>x[0]===f.slot)||["",""])[1]}))}
 function bodyView(b,id,stu){const B=C.body[id],S=bodySlots(id);
   b.innerHTML=`${scrHead(id,"Viết từng câu · theo dàn ý")}<h1>${esc(B.title)}</h1><p class="muted">${esc(B.intro)} <b>Mục tiêu ${esc(B.target)}.</b></p>${B.pe?peBox():""}
-   ${slotCards(S,stu,B.prefix)}${stu?slotPreview(B.field,"Đoạn của em (máy tự ghép)")+wholeBox(B.field,"thân bài 1",S,50):`<div class="card tint"><h2>Đoạn của lớp <span class="small muted" id="bdc"></span></h2><div class="stack" id="bdl"></div></div>`}`;
+   ${slotCards(S,stu,B.prefix)}${stu?slotPreview(B.field,"Đoạn của em (máy tự ghép)")+wholeBox(B.field,"thân bài 1",S,50):wholeT(B.field,"thân bài 1",S)+`<div class="card tint"><h2>Đoạn của lớp <span class="small muted" id="bdc"></span></h2><div class="stack" id="bdl"></div></div>`}`;
   if(stu){bindFields(b);bindSlots(b,S,B.prefix,B.field)}}
 function bodyLive(id){const el=$("#bdl");if(!el)return;const f=C.body[id].field,rs=prow().filter(r=>String(r[f]||"").trim());$("#bdc").textContent=`· ${rs.length}/${prow().length} bạn đã viết`;
   const h=rs.map((r,i)=>`<div class="card"><b class="small">${whoLab(r,i)}${isDone(r,id)?" ✓":""}</b> <span class="small muted">· ${wc(r[f])} từ</span><p class="para" style="margin:0">${hlConn(esc(r[f]))}</p>${fbHTML(r,id)}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}
@@ -3235,7 +3235,7 @@ function writeStudent(b){
      ${C.twoCues?"":`<div class="flowbox"><h2>Khung đoạn 2 luận điểm</h2>${flowHTML(C.frames.two)}</div>`}
      ${C.twoCues?`<h2>✍️ Viết từng câu</h2>${cueNote()}${slotCards(twoSlots(),true,"w2_")}${slotPreview("para2","Thân bài 2 của em (máy tự ghép · 110–130 từ)")}`:field("para2","Đoạn 2 luận điểm của em (110–130 từ, viết hoa và chấm câu đầy đủ)",{area:true,big:true,count:true,ph:SIDES?Ld.topicFrame:"This trend creates serious problems for both … and …"})}
      ${fastFold("Che từng câu: câu nào không làm đúng nhiệm vụ trong khung thì viết lại.")}
-     ${Ld.early?earlyBox(true):`<details class="card"><summary><b>⚡ Xong sớm: viết thêm đoạn 1 luận điểm</b> (bấm để mở)</summary>${flowHTML(C.frames.one)}${field("para","Đoạn 1 luận điểm của em (100–130 từ, viết hoa và chấm câu đầy đủ)",{area:true,big:true,count:true,ph:"One of the most significant drawbacks of this trend is that …"})}</details>`}${C.twoCues?wholeBox("para2","thân bài 2",twoSlots(),50):""}</div>
+     ${Ld.early?earlyBox(true):`<details class="card"><summary><b>⚡ Xong sớm: viết thêm đoạn 1 luận điểm</b> (bấm để mở)</summary>${flowHTML(C.frames.one)}${field("para","Đoạn 1 luận điểm của em (100–130 từ, viết hoa và chấm câu đầy đủ)",{area:true,big:true,count:true,ph:"One of the most significant drawbacks of this trend is that …"})}</details>`}${C.twoCues?(stu?wholeBox("para2","thân bài 2",twoSlots(),50):wholeT("para2","thân bài 2",twoSlots())):""}</div>
    <div id="peerfb"></div>`;
   bindFields(b);if(C.twoCues)bindSlots(b,twoSlots(),"w2_","para2");
   $$("#board select[data-g]").forEach(s=>s.onchange=()=>save({["gap_"+s.dataset.g]:s.value}));
@@ -3305,6 +3305,9 @@ document.addEventListener("click",e=>{const s=e.target.closest&&e.target.closest
 /* ---------- ✍️ Viết cả đoạn, không tách câu (viet_ca_doan_patch.py) ---------- */
 ["openp","b1p","b2p","para2"].forEach(f=>Object.keys(SFIELDS).forEach(id=>{if(SFIELDS[id].includes(f))SFIELDS[id].push("wh_"+f)}));
 const isWh=f=>String(MINE["wh_"+f]||"")==="1";
+/*WHOLET*/function wholeT(f,name,slots){const ch=slots?slots.filter(s=>s.chip&&s.chip!=="N"):[];
+  return `<details class="card whole" style="border:2px dashed var(--P);padding:8px 14px"><summary><b>✍️ Viết ${esc(name)} liền 1 đoạn</b> <span class="small muted">(máy HS có ô này ở cuối phần, dành cho bạn đã quen cấu trúc)</span></summary>
+   <p class="small" style="margin:4px 0">${slots?"Bạn nào không muốn điền từng câu theo khung thì viết cả đoạn vào 1 ô. Web nộp đoạn trong ô đó; xoá hết chữ thì web dùng lại các câu đã viết ở trên.":"Bạn nào muốn thì tự viết kết bài theo cách của mình, không cần theo khung."}</p>${ch.length?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${ch.map(s=>chip(s.chip,s.chip)).join(" ")}</p>`:slots?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${slots.map(s=>esc(s.label)).join("; ")}</p>`:""}</details>`}
 function wholeBox(f,name,slots,min){const on=f==="concl"||isWh(f),v=on?String(MINE[f]||""):"",ch=slots?slots.filter(s=>s.chip&&s.chip!=="N"):[],easy=slots?slots.map(s=>s.sample).filter(Boolean).join(" "):"",hi=slots&&slots.every(s=>s.hi)?slots.map(s=>s.hi).join(" "):"";
   return `<details class="card whole" style="border:2px dashed var(--P);padding:8px 14px"${slots&&on&&v?" open":""}><summary><b>✍️ Viết ${esc(name)} liền 1 đoạn</b> <span class="small muted">(dành cho bạn đã quen cấu trúc, bấm để mở)</span></summary>
    <p class="small" style="margin:4px 0">${slots?"Em viết cả đoạn vào ô này, không cần điền từng câu ở trên.":"Em tự viết kết bài theo cách của mình, không cần theo khung ở trên."}</p>${ch.length?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${ch.map(s=>chip(s.chip,s.chip)).join(" ")}</p>`:slots?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${slots.map(s=>esc(s.label)).join("; ")}</p>`:""}
@@ -3369,7 +3372,7 @@ function pmodelView(b){const T=C.pmodel,cards=C.peelTheory.cards,F=C.frames.one;
 function openwView(b,stu){const O=C.openw;
   b.innerHTML=`<div class="eyebrow">Viết từng câu · mở bài <span class="time">${screenMeta("openw")[2]}'</span></div><h1>${esc(O.title)}</h1>${topicBox()}
    ${slotCards(O.slots.map(x=>Object.assign({chip:"N"},x)),stu,"op_")}${stu?slotPreview("openp","Mở bài của em (máy tự ghép)"):`<div class="card tint"><h2>Mở bài của lớp <span class="small muted" id="owc"></span></h2><div class="stack" id="owl"></div></div>`}
-   ${typeof O.early==="object"?earlyTask(O.early,stu,true):fast(esc(O.early))}${stu?wholeBox("openp","mở bài",O.slots,15):""}`;
+   ${typeof O.early==="object"?earlyTask(O.early,stu,true):fast(esc(O.early))}${stu?wholeBox("openp","mở bài",O.slots,15):wholeT("openp","mở bài",O.slots)}`;
   if(stu){bindFields(b);bindSlots(b,O.slots,"op_","openp")}}
 function openwLive(){const el=$("#owl");if(!el)return;const rs=prow().filter(r=>String(r.openp||"").trim());$("#owc").textContent=`· ${rs.length}/${prow().length} bạn đã viết`;
   const h=rs.map((r,i)=>`<div class="card"><b class="small">${esc(anon?"HV "+(i+1):r.name)}${isDone(r,"openw")?" ✓":""}</b> <span class="small muted">· ${wc(r.openp)} từ</span><p class="para" style="margin:0">${hlConn(esc(r.openp))}</p>${fbHTML(r,"openw")}</div>`).join("")||'<p class="muted small">Chưa có bài.</p>';if(el._h!==h){el._h=h;el.innerHTML=h}}

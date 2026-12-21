@@ -1452,6 +1452,9 @@ const sampleDet=(s,stu,f,n)=>`<details${smpLock(stu,f,n)}><summary class="small"
 /* ---------- ✍️ Viết cả đoạn, không tách câu (viet_ca_doan_patch.py) ---------- */
 ["openp","b1p","b2p","para2"].forEach(f=>Object.keys(SFIELDS).forEach(id=>{if(SFIELDS[id].includes(f))SFIELDS[id].push("wh_"+f)}));
 const isWh=f=>String(MINE["wh_"+f]||"")==="1";
+/*WHOLET*/function wholeT(f,name,slots){const ch=slots?slots.filter(s=>s.chip&&s.chip!=="N"):[];
+  return `<details class="card whole" style="border:2px dashed var(--P);padding:8px 14px"><summary><b>✍️ Viết ${esc(name)} liền 1 đoạn</b> <span class="small muted">(máy HS có ô này ở cuối phần, dành cho bạn đã quen cấu trúc)</span></summary>
+   <p class="small" style="margin:4px 0">${slots?"Bạn nào không muốn điền từng câu theo khung thì viết cả đoạn vào 1 ô. Web nộp đoạn trong ô đó; xoá hết chữ thì web dùng lại các câu đã viết ở trên.":"Bạn nào muốn thì tự viết kết bài theo cách của mình, không cần theo khung."}</p>${ch.length?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${ch.map(s=>chip(s.chip,s.chip)).join(" ")}</p>`:slots?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${slots.map(s=>esc(s.label)).join("; ")}</p>`:""}</details>`}
 function wholeBox(f,name,slots,min){const on=f==="concl"||isWh(f),v=on?String(MINE[f]||""):"",ch=slots?slots.filter(s=>s.chip&&s.chip!=="N"):[],easy=slots?slots.map(s=>s.sample).filter(Boolean).join(" "):"",hi=slots&&slots.every(s=>s.hi)?slots.map(s=>s.hi).join(" "):"";
   return `<details class="card whole" style="border:2px dashed var(--P);padding:8px 14px"${slots&&on&&v?" open":""}><summary><b>✍️ Viết ${esc(name)} liền 1 đoạn</b> <span class="small muted">(dành cho bạn đã quen cấu trúc, bấm để mở)</span></summary>
    <p class="small" style="margin:4px 0">${slots?"Em viết cả đoạn vào ô này, không cần điền từng câu ở trên.":"Em tự viết kết bài theo cách của mình, không cần theo khung ở trên."}</p>${ch.length?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${ch.map(s=>chip(s.chip,s.chip)).join(" ")}</p>`:slots?`<p class="small" style="margin:4px 0"><b>Nhớ đủ:</b> ${slots.map(s=>esc(s.label)).join("; ")}</p>`:""}
@@ -1525,9 +1528,9 @@ const WCOL=Object.fromEntries(WP.map(x=>[x[0],x[4]]));
 let WSEC="openw"; /* phần cô đang mở trên màn chiếu + trong ngăn Bài của lớp */
 const stepNow=()=>cur==="wr"?WSEC:cur;
 function partHTML(id,stu){const E=C.essay;
-  if(id==="openw")return slotCards(C.openw.slots.map(x=>Object.assign({chip:"N"},x)),stu,"op_")+(stu?slotPreview("openp","Mở bài của em (máy tự ghép)"):"")+earlyOf(id,stu,1)+(stu?wholeBox("openp","mở bài",C.openw.slots,15):"");
-  if(id==="concl")return `${tpl(E.frame,1)}${fromBox(E.from,stu)}<p class="small">💡 ${esc(E.tip)}</p>${stu?field("concl",`Kết bài của em (${esc(E.lab)}, viết hoa và chấm câu đầy đủ)`,{area:true,count:true}):""}${sampleDet(E,stu,"concl",12)}${stu?wholeBox("concl","kết bài"):""}`;
-  const B=C.body[id];return `<p class="muted">${esc(B.intro)} <b>Mục tiêu ${esc(B.target)}.</b></p>${slotCards(bodySlots(id),stu,B.prefix)}${stu?slotPreview(B.field,"Đoạn của em (máy tự ghép)"):""}${earlyOf(id,stu,1)}${stu?wholeBox(B.field,id==="body1"?"thân bài 1":"thân bài 2",bodySlots(id),50):""}`}
+  if(id==="openw")return slotCards(C.openw.slots.map(x=>Object.assign({chip:"N"},x)),stu,"op_")+(stu?slotPreview("openp","Mở bài của em (máy tự ghép)"):"")+earlyOf(id,stu,1)+(stu?wholeBox("openp","mở bài",C.openw.slots,15):wholeT("openp","mở bài",C.openw.slots));
+  if(id==="concl")return `${tpl(E.frame,1)}${fromBox(E.from,stu)}<p class="small">💡 ${esc(E.tip)}</p>${stu?field("concl",`Kết bài của em (${esc(E.lab)}, viết hoa và chấm câu đầy đủ)`,{area:true,count:true}):""}${sampleDet(E,stu,"concl",12)}${stu?wholeBox("concl","kết bài"):wholeT("concl","kết bài")}`;
+  const B=C.body[id];return `<p class="muted">${esc(B.intro)} <b>Mục tiêu ${esc(B.target)}.</b></p>${slotCards(bodySlots(id),stu,B.prefix)}${stu?slotPreview(B.field,"Đoạn của em (máy tự ghép)"):""}${earlyOf(id,stu,1)}${stu?wholeBox(B.field,id==="body1"?"thân bài 1":"thân bài 2",bodySlots(id),50):wholeT(B.field,id==="body1"?"thân bài 1":"thân bài 2",bodySlots(id))}`}
 const wrState=(m,id)=>{const n=wc(m[WPF[id]]);return isDone(m,id)?["ok","✓ Đã nộp"]:n?["",n+" từ - chưa nộp"]:["","Chưa viết"]};
 function wrStudent(b){const W=C.wr,K="wsec-"+L+CL+ME,nDone=()=>WPID.filter(id=>isDone(MINE,id)).length;
   const first=()=>WPID.find(id=>!isDone(MINE,id))||"";let open=LS.get(K,null);if(open==null||(open&&!WPID.includes(open)))open=first();
