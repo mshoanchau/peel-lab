@@ -779,10 +779,32 @@ b.qa{background:#FEF08A}
 .tly{display:flex;flex-wrap:wrap;gap:8px}.tly span{background:#fff;border-radius:12px;padding:6px 12px}.tly b{color:var(--L);font-size:1.2em}.gis i{font-style:normal}
 .grid3x.n2{grid-template-columns:1fr 1fr}
 .ords{display:grid;gap:6px;margin-top:6px}.ordb{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-weight:600;color:var(--ink)}.ordb i{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 .85em var(--f-mono)}.ordb.on{border-color:var(--P);background:var(--Pbg)}.ordb.on i{background:var(--P);border-color:var(--P);color:#fff}.ordb.rt{border-color:#16A34A;background:#ECFDF5}.ordb.rt i{background:#16A34A;border-color:#16A34A}.ordb.wg{border-color:#DC2626;background:#FEF2F2}.ordb.wg i{background:#DC2626;border-color:#DC2626}
-.sd{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;font-size:.92em;line-height:1.4}.sdt{background:var(--ink);color:#fff;border-radius:12px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:1.1em;padding:10px}.sdb{display:grid;gap:9px;min-width:0}.sdh{font-weight:800;color:var(--P)}
-.sdo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sdo>div,.sds>li{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px}.sd ul{margin:4px 0 0;padding-left:1.1em}.sds{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px;counter-reset:s}.sds>li{position:relative;counter-increment:s}.sds>li>b::before{content:counter(s) ". ";color:var(--P)}.sds>li+li::before{content:"→";position:absolute;left:-18px;top:9px;font-weight:800;color:var(--muted)}
-@media (max-width:900px){.grid3x.n2{grid-template-columns:1fr}.sd{grid-template-columns:minmax(0,1fr)}.sds{grid-auto-flow:row;grid-auto-columns:auto;gap:18px}.sds>li+li::before{content:"↓";left:50%;top:-19px}}
-@media (max-width:560px){.sdo{grid-template-columns:minmax(0,1fr)}}
+.grid3x.n2>*{min-width:0}@media (max-width:900px){.grid3x.n2{grid-template-columns:1fr}}
+/* mind map luật (sodoH): mặc định = dọc cho điện thoại; khung rộng từ 760px = gốc bên trái, nhánh toả sang phải */
+.mmw{container-type:inline-size;font-size:.94em;line-height:1.4}.mm{--g:#A9A5C4}.mm ul{list-style:none;margin:0;padding:0}.mm ol{list-style:none;margin:0;padding:0}
+.mmr{display:flex;justify-content:center}.mmr span{background:var(--ink);color:#fff;font-weight:800;font-size:1.15em;border-radius:999px;padding:10px 22px;text-align:center}
+.mmbs{display:grid;gap:16px;margin-top:14px}.ov{--c:var(--P);--cb:var(--Pbg)}.st{--c:var(--E);--cb:var(--Ebg)}
+.mmn{margin:0 0 10px;display:inline-block;background:var(--c);color:#fff;font-size:1em;font-weight:800;border-radius:999px;padding:6px 16px}
+.mmt{display:grid;gap:10px;margin-left:16px;border-left:2.5px solid var(--c);padding-left:0}.mmf{position:relative;padding-left:26px}.mmf::before{content:"";position:absolute;left:0;top:14px;width:20px;border-top:2.5px solid var(--c)}
+.mmf>b{display:inline-block;background:var(--cb);border-radius:999px;padding:3px 12px}.mmf li{padding:3px 0 0 12px}
+.mms{position:relative}.mms>li:not(.mmarc){position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;padding-bottom:16px}.mms>li:not(.mmarc):nth-last-child(1),.mms.lp>li:nth-last-child(2){padding-bottom:0}
+.mms>li:not(.mmarc)::before{content:"";position:absolute;left:21.5px;top:46px;bottom:0;border-left:3px solid var(--c)}.mms:not(.lp)>li:last-child::before,.mms.lp>li:nth-last-child(2)::before{display:none!important}
+.mmc{position:relative;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;font-size:1.25em;line-height:1}.mmc i{position:absolute;right:-8px;top:-8px;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font:800 12px/22px var(--f-body);text-align:center}
+.mmx b{display:block}.mmx li{color:#4A4761}.mmback{font-style:normal;font-weight:700;font-size:.88em;color:#B4500F;background:var(--Xbg);border-radius:999px;padding:1px 10px;display:inline-block;margin:3px 0}.mmarc{display:none}
+@container (min-width:760px){
+ .mm{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch}.mmr{align-items:center;padding-right:26px;position:relative}.mmr span{border-radius:22px;padding:18px 16px;max-width:130px}.mmr::after{content:"";position:absolute;right:0;top:50%;width:26px;border-top:3px solid var(--g)}
+ .mmbs{margin:0;gap:26px}.mmb{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;padding-left:30px}
+ .mmb::before{content:"";position:absolute;left:0;width:30px;border-left:3px solid var(--g)}.ov::before{top:50%;bottom:-13px;border-top:3px solid var(--g);border-top-left-radius:18px}.st::before{bottom:50%;top:-13px;border-bottom:3px solid var(--g);border-bottom-left-radius:18px}
+ .mmn{margin:0;border-radius:16px;padding:10px 12px;text-align:center;position:relative;z-index:1}
+ .mmt{margin:0;border:0;padding-left:30px;gap:14px;position:relative}.mmt::before{content:"";position:absolute;left:0;top:50%;width:15px;border-top:2.5px solid var(--c)}
+ .mmf{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:center;padding:0}.mmf::before{left:-15px;width:15px;top:50%}.mmf::after{content:"";position:absolute;left:-15px;border-left:2.5px solid var(--c)}.mmf:first-child::after{top:50%;bottom:-7px}.mmf:last-child::after{bottom:50%;top:-7px}
+ .mmf>b{text-align:center}.mmf ul{border-left:2.5px solid var(--cb);padding-left:4px}.mmf li{padding:1px 0 1px 10px}
+ .mms{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-left:14px}.mms.lp{padding-top:44px}
+ .mms>li:not(.mmarc){display:block;padding:0 7px;text-align:center}.mms>li:not(.mmarc)::before{left:calc(50% + 26px);right:calc(-50% + 34px);top:22px;bottom:auto;border-left:0;border-top:3px solid var(--c)}
+ .mms>li:not(.mmarc):not(:last-child)::after{content:"";position:absolute;right:calc(-50% + 27px);top:17px;border:6.5px solid transparent;border-left:9px solid var(--c);border-right:0}.mms.lp>li:nth-last-child(2)::after{display:none}
+ .mmc{margin:0 auto 8px}.mmx ul{margin-top:6px;padding-top:6px;border-top:2px dotted var(--c)}.mmx li+li{margin-top:5px}.mmback{display:none}
+ .mmarc{display:block;position:absolute;left:14px;right:0;top:10px;height:28px;pointer-events:none}.mmarc::before{content:"";position:absolute;left:var(--a);right:var(--b);top:0;bottom:0;border:3px dashed var(--X);border-bottom:0;border-radius:22px 22px 0 0}.mmarc::after{content:"";position:absolute;left:calc(var(--a) - 5px);bottom:-5px;border:6.5px solid transparent;border-top:9px solid var(--X);border-bottom:0}
+}
 .glr{background:#FEE2E2;color:#B91C1C;font-weight:700;border-radius:4px;padding:0 3px}
 .ordn{margin-left:auto;color:var(--muted);font-weight:500;text-align:right}
 .wkh{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;background:#EEF2FF;border-radius:14px;padding:10px 14px;margin:10px 0;line-height:1.5}.wkh b{white-space:nowrap}.wkh ol{margin:0;padding:0;list-style:none;counter-reset:w;display:flex;flex-wrap:wrap;gap:4px 18px;flex:1;min-width:260px}.wkh li{counter-increment:w}.wkh li:before{content:counter(w)". ";font-weight:700;color:#4F46E5}
@@ -1335,7 +1357,12 @@ function sampleH(K,open=true){const x=C.sample[K];let p;
 /* ---------- L3B: giới thiệu dạng (K = H / E / S) = mẫu đề + luật + sơ đồ cuối handout. Không có bài minh hoạ: cô làm cùng lớp ngay ở bài chính ---------- */
 const TRYS={hwarm:"H",etry:"E",stry:"S"};
 /* sơ đồ tổng kết cuối handout, vẽ lại */
-const sodoH=K=>{const D=C.sodo[K];return `<div class="sd"><div class="sdt">${esc(C.law[K].name)}</div><div class="sdb"><div class="sdh">Tổng quan</div><div class="sdo">${D.over.map(([t,l])=>`<div><b>${esc(t)}</b><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div><div class="sdh">Chiến lược làm bài</div><ol class="sds">${D.steps.map(([t,l])=>`<li><b>${esc(t)}</b><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></li>`).join("")}</ol></div></div>`};
+/* mind map: gốc → 2 nhánh (Tổng quan: cành + lá · Chiến lược: đường đi có số). MMLOOP = [từ bước, về bước] vẽ mũi tên vòng lại. Chữ lấy nguyên từ C.sodo */
+const MMI={H:["📰","👀","📖","🔁","✅"],E:["🔑","🔍","📖","🧩"],S:["🔑","🎯","📖","⚖️","✏️"]},MMLOOP={H:[4,2]};
+const sodoH=K=>{const D=C.sodo[K],n=D.steps.length,lp=MMLOOP[K],ul=l=>`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<div class="mmw"><div class="mm"><div class="mmr"><span>${esc(C.law[K].name)}</span></div><div class="mmbs">
+   <section class="mmb ov"><h3 class="mmn">Tổng quan</h3><div class="mmt">${D.over.map(([t,l])=>`<div class="mmf"><b>${esc(t)}</b>${ul(l)}</div>`).join("")}</div></section>
+   <section class="mmb st"><h3 class="mmn">Chiến lược làm bài</h3><ol class="mms${lp?" lp":""}" style="--n:${n}">${D.steps.map(([t,l],i)=>`<li><span class="mmc" aria-hidden="true">${MMI[K][i]}<i>${i+1}</i></span><div class="mmx"><b>${esc(t)}</b>${lp&&lp[0]===i+1?`<em class="mmback">↩ nhìn lại danh sách ở bước ${lp[1]}</em>`:""}${ul(l)}</div></li>`).join("")}${lp?`<li class="mmarc" aria-hidden="true" style="--a:${(lp[1]-.5)/n*100}%;--b:${(n-lp[0]+.5)/n*100}%"></li>`:""}</ol></section></div></div></div>`};
 const lawH=K=>`<div class="card law"><h2>📌 ${esc(C.law[K].rule)}</h2>${sodoH(K)}</div>`;
 const introH=(K,c)=>`<div class="eyebrow">Dạng bài</div><h1>${esc(C.law[K].name)} <span class="muted ten">${esc(C.law[K].en)}</span></h1>${c}${sampleH(K)}${lawH(K)}`;
 const TCOACH={H:["3 phút: chỉ nhanh mẫu đề, đọc luật, đi qua các bước trong sơ đồ. Rồi vào bài chính, cô làm mẫu đoạn A, cùng lớp làm đoạn B."],
