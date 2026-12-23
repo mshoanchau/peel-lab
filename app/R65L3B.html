@@ -812,6 +812,10 @@ b.qa{background:#FEF08A}
 .fastp{border:1.5px dashed var(--line);border-radius:14px;padding:9px 14px;margin:8px 0;line-height:1.6}.fastp p{margin:6px 0 0}
 .lawt{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:4px;font-weight:600}
 
+/* ô khoá: nhìn là biết · ô gõ ≥16px để iPhone không tự phóng to */
+.lockt{margin:0;font-size:.9em;font-weight:600;color:#B4500F;background:var(--Xbg);border-radius:10px;padding:6px 11px}.xw .sumin input:disabled{background:var(--soft);color:var(--muted);border-style:dashed;cursor:not-allowed}
+label.f input,label.f textarea{font-size:max(16px,1em)}.vm [data-vi2].sel{border-color:var(--P);background:var(--Pbg)}
+
 </style>
 </head>
 <body>
@@ -1096,7 +1100,7 @@ const sv=x=>x==null?"":String(x);
 /* vẽ lại chỉ chỗ KHÁC → không chớp, giữ con trỏ + chữ đang gõ */
 function patchHTML(el,html){const t=document.createElement("template");t.innerHTML=html;patchKids(el,t.content)}
 function patchKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];
-  for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i],y=B[i];if(!y){x.remove();continue}if(!x){a.appendChild(y);continue}if(x.isEqualNode(y)||(x===document.activeElement&&x.nodeName===y.nodeName&&/^(INPUT|TEXTAREA)$/.test(x.nodeName)&&!y.disabled))continue;
+  for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i],y=B[i];if(!y){x.remove();continue}if(!x){a.appendChild(y);continue}if(x.isEqualNode(y)||(x===document.activeElement&&x.nodeName===y.nodeName&&/^(INPUT|TEXTAREA)$/.test(x.nodeName)&&!y.disabled&&x.id===y.id&&x.dataset.sa===y.dataset.sa))continue;
     if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||/^(INPUT|TEXTAREA|SELECT|svg)$/.test(x.nodeName)||x.id!==y.id){x.replaceWith(y);continue}
     if(x.nodeType===3){x.data=y.data;continue}if(x.nodeType!==1)continue;
     const keepOpen=t=>t.name==="open"&&x.nodeName==="DETAILS"&&!x.dataset.dop;
@@ -1105,7 +1109,7 @@ const cnt=(f,v)=>prow().filter(r=>sv(r[f])===String(v)).length;
 const answered=f=>prow().filter(r=>sv(r[f])!=="").length;
 const shuffle=(a,seed)=>{const r=a.slice();let x=seed||7;for(let i=r.length-1;i>0;i--){x=(x*9301+49297)%233280;const j=Math.floor(x/233280*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
 const abPicks=(name,opts,dis,lab)=>`<div class="picks" data-pk="${name}">${opts.map(v=>`<button type="button" data-v="${esc(v)}" class="${sv(MINE[name])===String(v)?"on":""}" ${dis?"disabled":""}>${esc(lab?lab(v):v)}</button>`).join("")}</div>`;
-function bindPicks(b,after){b.querySelectorAll("[data-pk]").forEach(g=>g.querySelectorAll("button").forEach(x=>x.onclick=()=>{if(VIEW!=="student"||LOCKED()||x.disabled)return;save({[g.dataset.pk]:x.dataset.v},true);g.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));if(after)after(g.dataset.pk,x.dataset.v)}))}
+function bindPicks(b,after){b.querySelectorAll("[data-pk]").forEach(g=>g.querySelectorAll("button").forEach(x=>x.onclick=()=>{if(VIEW!=="student"||(LOCKED()&&!x.closest(".keep"))||x.disabled)return;save({[g.dataset.pk]:x.dataset.v},true);g.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));if(after)after(g.dataset.pk,x.dataset.v)}))}
 const QCOL=["#2563EB","#DB2777","#16A34A","#EA580C","#7C3AED","#CA8A04","#0D9488","#DC2626"];
 const pcs=x=>sv(x).split(/\s*·\s*/).filter(Boolean);
 /* tô cụm trong 1 đoạn chữ: G = [[[cụm…], lớp css], …] */
@@ -1172,7 +1176,7 @@ const wcount=x=>tnorm(x).split(" ").filter(Boolean).length;
 const OKV=(e,q,v)=>{v=sv(v);if(!v)return null;return e.kind==="sum"?q.acc.includes(tnorm(v)):v===q.ans};
 const okN=(e,q)=>prow().filter(r=>OKV(e,q,r[AK(e,q.n)])).length;
 const evOK=(e,q,v)=>{v=ek(v);if(!v)return null;if(q.ev.includes(v))return true;if(e.kind==="head")return false;const [p,s]=v.split(".").map(Number);return q.ev.some(x=>{const [a,b]=x.split(".").map(Number);return a===p&&Math.abs(b-s)<=1})};
-const canQ=(e,q)=>{const st=PS(e);return VIEW==="student"&&!LOCKED()&&(st===1||st===1.5||(DMO(e)&&q.n===DMO(e).n))};
+const canQ=(e,q)=>{const st=PS(e);if(e.id==="V")return VIEW==="student"&&!KA(e);return VIEW==="student"&&!LOCKED()&&(st===1||st===1.5||(DMO(e)&&q.n===DMO(e).n))};
 const listOf=e=>e.kind==="head"?e.list.map(x=>x[0]):e.kind==="end"?e.list.map(x=>x[0]):[];
 const ansTxt=(e,v)=>{if(!sv(v))return"";const it=(e.list||[]).find(x=>x[0]===v);return it?v+" · "+it[1]:sv(v)};
 const qLab=(e,q)=>e.kind==="head"?"Paragraph "+q.lab:"Câu "+q.n;
@@ -1286,9 +1290,10 @@ function exStuDyn(w,e0){const d=w.querySelector("#exdyn");if(!d)return;
   const usedBy=x=>e.qs.filter(q=>sv(MINE[AK(e,q.n)])===x).map(short);
   const card=q=>{const v=sv(MINE[AK(e,q.n)]),can=canQ(e,q),ky=isKey(e,q),op=isOpen(e,q),ok=OKV(e,q,v),evk=ek(MINE[VK(e,q.n)]),i=e.qs.indexOf(q),ul=PRE(e)>=2;
     const G=C.gist[e.kind],gi=sv(MINE[GK(e,q.n)]),cf=sv(MINE[CK(e,q.n)]),wy=sv(MINE[YK(e,q.n)]),tr=(q.traps||[]).find(t=>t[0]===v);
-    const pick=e.kind==="sum"?`<div class="sumin"><input type="text" data-sa="${q.n}" value="${esc(v)}" placeholder="tối đa 2 chữ" ${can?"":"disabled"} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">${v&&wcount(v)>2?'<span class="warn small">⚠ quá 2 chữ</span>':""}</div>`
+    const lockT=can||ky||VIEW!=="student"?"":LOCKED()&&st<2?'🔒 Em đã nộp. <button type="button" class="btn ghost sm keep" data-nop>✎ Sửa lại</button>':st<1?"🔒 Câu này mở khi cô bật “Tự làm”.":st>=2?"🔒 Đang chữa bài nên không sửa được nữa.":"";
+    const pick=e.kind==="sum"?`<div class="sumin"><input type="text" data-sa="${q.n}" value="${esc(v)}" aria-label="Đáp án câu ${q.n}" placeholder="${can?"Đáp án · tối đa 2 chữ":"đang khoá"}" ${can?"":"disabled"} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">${v&&wcount(v)>2?'<span class="warn small">⚠ quá 2 chữ</span>':""}</div>`
       :`<div class="opts" data-pk="${AK(e,q.n)}">${e.list.map(([x,t,vi,kw])=>{const by=usedBy(x).filter(n=>n!==short(q));return `<button type="button" data-v="${x}" class="optr${v===x?" on":""}${ky&&x===q.ans?" right":""}" ${can?"":"disabled"}><b>${x}</b><span class="hli" data-hk="L${x}" data-vi="${esc(vi)}">${ul?hlT(t,[[pcs(kw),"ul"]]):esc(t)}</span>${by.length?`<i>${by.join(", ")}</i>`:""}</button>`}).join("")}</div>`;
-    return `<div class="exqc${ky?(ok?" rt":" wg"):""}" data-q="${q.n}"><div class="rqh">${qText(e,q)}</div>${ky?`<p class="result ${ok?"ok":"bad"}">${ok?"✓ Đúng":"✗ "+(v?"Em: "+esc(v)+" · ":"")+"đáp án: "+esc(e.kind==="sum"?q.ans:ansTxt(e,q.ans))}</p>`:""}${can?`<label class="gist"><span>✍️ ${esc(G[0])}</span><input type="text" id="gi_in${q.n}" data-gi="${q.n}" value="${esc(gi)}" placeholder="${esc(G[1])}" autocomplete="off" enterkeyhint="done"></label>`:gi?`<p class="gimine">✍️ Em ghi: <b>${esc(gi)}</b>${canSee(e,q)?`<br>💡 ${e.kind==="head"?"Ý chính: "+esc(q.main):"Scan: "+esc(e.kind==="end"?q.kw:q.kws.filter(k=>k[2]).map(k=>k[0]).join(", "))}`:""}</p>`:""}${pick}
+    return `<div class="exqc${e.id==="V"?" keep":""}${ky?(ok?" rt":" wg"):""}" data-q="${q.n}"><div class="rqh">${qText(e,q)}</div>${ky?`<p class="result ${ok?"ok":"bad"}">${ok?"✓ Đúng":"✗ "+(v?"Em: "+esc(v)+" · ":"")+"đáp án: "+esc(e.kind==="sum"?q.ans:ansTxt(e,q.ans))}</p>`:""}${can?`<label class="gist"><span>✍️ ${esc(G[0])}</span><input type="text" id="gi_in${q.n}" data-gi="${q.n}" value="${esc(gi)}" placeholder="${esc(G[1])}" autocomplete="off" enterkeyhint="done"></label>`:gi?`<p class="gimine">✍️ Em ghi: <b>${esc(gi)}</b>${canSee(e,q)?`<br>💡 ${e.kind==="head"?"Ý chính: "+esc(q.main):"Scan: "+esc(e.kind==="end"?q.kw:q.kws.filter(k=>k[2]).map(k=>k[0]).join(", "))}`:""}</p>`:""}${lockT?`<p class="lockt">${lockT}</p>`:""}${pick}
       ${ky&&v&&!ok?`<div class="why keep"><b>🔎 Vì sao em sai?</b><div class="picks">${C.why[e.kind].map(t=>`<button type="button" data-wy="${esc(t)}" class="${wy===t?"on":""}">${esc(t)}</button>`).join("")}</div>${wy&&tr?`<p class="small">${tr[2]===wy?"✓ Em gọi đúng tên bẫy.":`Lời giải gọi bẫy này là <b>${esc(tr[2])}</b>. Em so lại nhé.`}</p>`:""}</div>`:""}
       ${can&&v.trim()?`<div class="cfr"><span>Em thấy:</span><button type="button" data-cf="1" class="${cf==="1"?"on":""}">Chắc</button><button type="button" data-cf="0" class="${cf==="0"?"on":""}">Chưa chắc</button></div>`:""}
       <div class="exev">${evk?`<span>📍 <i>“${esc(evText(e.id,evk).slice(0,70))}…”</i>${ky&&evOK(e,q,evk)?" ✓":""}</span>`:""}${can?`<button type="button" class="btn ghost sm" data-tap="${q.n}">${evk?"Đổi":"📍 Chọn câu bằng chứng"}</button>`:""}</div>
@@ -1321,7 +1326,7 @@ function exStuDyn(w,e0){const d=w.querySelector("#exdyn");if(!d)return;
   bindPicks(d,k=>{const n=+k.split("_").pop();if(!PEN&&!MINE[VK(e,n)])TAP[e.id]=n;re()});
   if(PEN)d.querySelectorAll(".optr").forEach(x=>{const f=x.onclick;x.onclick=v=>{if(v.detail&&(Math.hypot(v.clientX-PDX,v.clientY-PDY)>6||Date.now()-PENHIT<400))return;f()}});
   d.querySelectorAll("[data-sa]").forEach(x=>{x.oninput=()=>{save({[AK(e,+x.dataset.sa)]:x.value});const g=d.querySelector(".sg.on");if(g)g.textContent="("+x.dataset.sa+") "+(x.value||"……")};
-    x.onchange=()=>{const n=+x.dataset.sa;if(!PEN&&!MINE[VK(e,n)]&&x.value)TAP[e.id]=n;setTimeout(re,0)};
+    x.onchange=()=>{const n=+x.dataset.sa;if(ACT[e.id]!==n)return;if(!PEN&&!MINE[VK(e,n)]&&x.value)TAP[e.id]=n;setTimeout(re,0)};
     x.onkeydown=v=>{if(v.key==="Enter"){v.preventDefault();x.blur()}}});
   on("[data-tap]",x=>{PEN=0;TAP[e.id]=+x.dataset.tap;re()});on("[data-tapx]",()=>{TAP[e.id]=0;re()});
   d.querySelectorAll(".pass .sn").forEach(s=>s.onclick=()=>{const n=TAP[e.id];if(PEN||!n||!canQ(e,e.qs.find(q=>q.n===n)))return;save({[VK(e,n)]:"e"+s.dataset.k},true);TAP[e.id]=0;re()});
@@ -1382,10 +1387,11 @@ function vocabAct(b,key,s,stu){({F:vocabMatch,M:vocabGap,S:vocabPara})[s](b,key,
 function vocabMatch(b,key,items,stu,msg){
   b.insertAdjacentHTML("beforeend",`<div class="match vm vmc" data-vm="${key}"><div class="stack">${items.map((it,i)=>`<button type="button" data-en="${i}"><span class="vw"><b>${esc(it[0])}</b> <small>(${esc(it[1])})</small></span><span class="vs" data-vi="${esc(it[4])}">${vBold(it)}</span></button>`).join("")}</div>
     <div class="stack">${shuffle(items.map((x,i)=>i),11).map(i=>`<button type="button" data-vi2="${i}">${esc(items[i][2])}</button>`).join("")}</div></div>`);
-  const R=vRun(b,key,items.length,stu,msg),box=b.querySelector(`[data-vm="${key}"]`);let sel=null;
-  box.querySelectorAll("[data-en]").forEach(x=>x.onclick=()=>{if(R.has(+x.dataset.en))return;R.start();sel=+x.dataset.en;box.querySelectorAll("[data-en]").forEach(y=>y.classList.toggle("sel",y===x))});
-  box.querySelectorAll("[data-vi2]").forEach(x=>x.onclick=()=>{if(sel==null||R.has(+x.dataset.vi2))return;const j=+x.dataset.vi2,en=box.querySelector(`[data-en="${sel}"]`);
-    if(j===sel){en.classList.add("done");en.classList.remove("sel");x.classList.add("done");sel=null;R.ok(j)}else{R.bad(sel);vNo(x)}})}
+  const R=vRun(b,key,items.length,stu,msg),box=b.querySelector(`[data-vm="${key}"]`);let sel=null,sm=null;
+  const paint=()=>{box.querySelectorAll("[data-en]").forEach(y=>y.classList.toggle("sel",+y.dataset.en===sel));box.querySelectorAll("[data-vi2]").forEach(y=>y.classList.toggle("sel",+y.dataset.vi2===sm))};
+  const go=()=>{if(sel!=null&&sm!=null){const en=box.querySelector(`[data-en="${sel}"]`),x=box.querySelector(`[data-vi2="${sm}"]`);if(sel===sm){en.classList.add("done");x.classList.add("done");const j=sel;sel=sm=null;R.ok(j)}else{R.bad(sel);vNo(x);sm=null}}paint()};
+  box.querySelectorAll("[data-en]").forEach(x=>x.onclick=()=>{if(R.has(+x.dataset.en))return;R.start();sel=+x.dataset.en;go()});
+  box.querySelectorAll("[data-vi2]").forEach(x=>x.onclick=()=>{if(R.has(+x.dataset.vi2))return;R.start();sm=+x.dataset.vi2;go()})}
 function vocabGap(b,key,items,stu,msg){const W8=shuffle(items.map((it,i)=>[i,it[5],it[1],it[2]]).concat([[-1,...C.vbank]]),5);
   b.insertAdjacentHTML("beforeend",`<div class="vgap" data-vm="${key}"><div class="vbank">${W8.map(w=>`<button type="button" data-w="${w[0]}"><b>${esc(w[1])}</b> <small>(${esc(w[2])})</small><span>${esc(w[3])}</span></button>`).join("")}</div>
     <ol class="vgl">${items.map((it,i)=>{const k=it[3].indexOf(it[5]);return `<li><span class="vs">${esc(it[3].slice(0,k))}<button type="button" class="vslot" data-s="${i}" aria-label="Chỗ trống ${i+1}">&nbsp;</button>${esc(it[3].slice(k+it[5].length))}</span><span class="small muted" data-t="${i}" hidden>${esc(it[4])}</span></li>`}).join("")}</ol></div>`);
