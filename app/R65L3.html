@@ -789,6 +789,8 @@ label.f input,label.f textarea{font-size:max(16px,1em)}.vm [data-vi2].sel{border
 /* nhảy tới chỗ đáp án: nháy 2 lần */
 @keyframes jp{0%,100%{outline:0 solid transparent}50%{outline:4px solid var(--qc);outline-offset:3px}}.jp{animation:jp .7s 2;border-radius:4px}
 @media (max-width:900px){#exdyn:not(.xw)>.split2>.lcol{height:38vh;min-height:0;max-height:none}#exdyn:not(.xw)>.split2>.rcol{height:44vh;min-height:0;overflow:auto}#exdyn:not(.xw)>.split2>.lcol .pass{max-height:none!important;overflow:visible!important}}
+/* ẩn / hiện đoạn tóm tắt */
+.sumh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.sumt.shut>p{display:none}
 
 </style>
 </head>
@@ -1268,7 +1270,7 @@ function exStuDyn(w,e0){const d=w.querySelector("#exdyn");if(!d)return;
       <div class="exev">${evk?`<span>📍 <i>“${esc(evText(e.id,evk).slice(0,70))}…”</i>${ky&&evOK(e,q,evk)?" ✓":""}</span>`:""}${can?`<button type="button" class="btn ghost sm" data-tap="${q.n}">${evk?"Đổi":"📍 Chọn câu bằng chứng"}</button>`:""}</div>
       ${op?`<details class="keep" open><summary>📖 Lời giải</summary>${explain(e,q)}</details>`:""}
       <div class="expn keep">${i?`<button type="button" class="btn ghost sm" data-go="${e.qs[i-1].n}">‹ Câu trước</button>`:"<span></span>"}${i<e.qs.length-1?`<button type="button" class="btn sm" data-go="${e.qs[i+1].n}">Câu sau ›</button>`:e.id==="V"?"<span></span>":done?'<button type="button" class="btn ghost sm" data-nop>✓ Đã nộp · Sửa lại</button>':st>=1?`<button type="button" class="btn sm" data-nop>✓ Nộp (${nAns}/${e.qs.length} câu)</button>`:""}</div></div>`};
-  const sumBox=e.kind==="sum"?`<div class="lbox sumt"><b class="lbh">${esc(e.sumTitle)}</b><p>${e.sum.map((x,i)=>typeof x==="number"?`<span class="sg${act===x?" on":""}" data-go="${x}" role="button">(${x}) ${esc(sv(MINE[AK(e,x)])||"……")}</span>`:`<span data-hk="s${i}">${esc(x)}</span>`).join("")}</p></div>`:"";
+  const sumBox=e.kind==="sum"?`<div class="lbox sumt${SUMH&&!(VIEW==="student"&&PS(e)===0)?" shut":""}"><div class="sumh"><b class="lbh">${esc(e.sumTitle)}</b>${VIEW==="student"&&PS(e)===0?"":sumBtn()}</div><p>${e.sum.map((x,i)=>typeof x==="number"?`<span class="sg${act===x?" on":""}" data-go="${x}" role="button">(${x}) ${esc(sv(MINE[AK(e,x)])||"……")}</span>`:`<span data-hk="s${i}">${esc(x)}</span>`).join("")}</p></div>`:"";
   const rub=`<div class="rub">${e.rub.map((x,i)=>i?`<i>${gl1(x,C.rubvi[x])}</i>`:`<b>${gl1(x,C.rubvi[x])}</b>`).join("<br>")}</div>`;
   const right=st===0?`${preH(e)}${rub}${listBox(e)}${e.kind==="sum"?sumBox:e.qs.map(q=>`<div class="exrd">${qText(e,q)}</div>`).join("")}${stepMap(e.kind)}`
     :`${nav}${demoH(e)}${card(e.qs.find(q=>q.n===act))}${sumBox}<details class="exinfo keep"><summary>📋 Đề bài · các bước</summary>${rub}${stepMap(e.kind)}${e.id==="V"?"":preH(e)}</details>${e.id==="V"?'<div class="expn keep"><button type="button" class="btn ghost sm" data-subv="">‹ Về Luyện tập 1</button></div>':fastH(e)}`;
@@ -1643,6 +1645,9 @@ function peerTeacher(b){b.innerHTML=`<div class="eyebrow">Peer check</div><h1>Ch
   $("#ppair").onclick=()=>{const m=makePairs();if(!m){$("#ppm").textContent="Cần ít nhất 2 bạn đã viết đoạn văn.";return}call("api_setState",L,CL,PIN,{peer:{map:m,t:snow()}}).catch(()=>{});if(PUB&&PUB.state)PUB.state.peer={map:m};$("#pplist").innerHTML=pairsHTML();$("#ppm").textContent="✓ Đã ghép "+Object.keys(m).length+" bạn"}}
 const revBtn=(k,t)=>`<button class="btn${RV()[k]?" ghost":""}" type="button" data-rv="${k}">${RV()[k]?"🙈 Ẩn đáp án":t||"Hiện đáp án"}</button>`;
 function bindRV(b){b.querySelectorAll("[data-rv]").forEach(x=>x.onclick=()=>{const k=x.dataset.rv;if(!RV()[k])RESON[cur]=true;setRV(k,!RV()[k]);pGo(cur,true)})}
+/* ẩn / hiện khung đoạn tóm tắt (riêng từng máy) */
+let SUMH=false;const sumBtn=()=>`<button type="button" class="btn ghost sm" data-sumh aria-expanded="${!SUMH}">${SUMH?"👁 Hiện đoạn tóm tắt":"🙈 Ẩn đoạn tóm tắt"}</button>`;
+document.addEventListener("click",x=>{if(!x.target.closest("[data-sumh]"))return;SUMH=!SUMH;document.querySelectorAll(".sumt").forEach(b=>{b.classList.toggle("shut",SUMH);const t=b.querySelector("[data-sumh]");if(t)t.outerHTML=sumBtn()})});
 const TQ={},DOPEN=new Set();
 /* mở đáp án / bấm thẻ câu → bài đọc nhảy tới chỗ chứa đáp án của câu đó và nháy 2 lần */
 let JQ=null;
@@ -1668,7 +1673,7 @@ function exPresDyn(b,e){const d=b.querySelector("#exdyn");if(!d)return;const rv=
     return `<div style="--qc:${QC(q)}" class="lqc${MQ(e,q)?" lqq":""}${q.n===sel?" act":""}${ky&&ok<a?" wrong":""}" data-q="${q.n}"><div class="rqh">${qText(e,q)}${ky?ansH(e,q):""}</div>${dist}
       <div class="actions"><span class="small muted">${a}/${n} đã làm</span>${ky||show?`<span class="small"><b>${ok}/${a}</b> đúng</span>`:""}<button class="btn${op?" ghost":""} sm" type="button" data-orv="${q.n}">${op?"🙈 Ẩn lời giải":ky?"📖 Giải thích":"Hiện đáp án"}</button>${ky?`<button class="btn ghost sm" type="button" data-jq="${q.n}">📍 Chỗ trong bài</button>`:""}</div>
       ${op?`<details data-dop="${e.id}|${q.n}"${DOPEN.has(e.id+"|"+q.n)?" open":""}><summary>📖 Lời giải</summary>${explain(e,q)}</details>`:""}</div>`}).join("");
-  const sumBox=e.kind==="sum"?`<div class="lbox sumt"><b class="lbh">${esc(e.sumTitle)}</b><p>${e.sum.map((x,i)=>typeof x==="number"?`<span class="sg${isKey(e,e.qs[x-1])?" okx":""}${MQ(e,e.qs[x-1])?" sgq":""}" style="--qc:${QC({n:x})}">(${x}) ${isKey(e,e.qs[x-1])?esc(e.qs[x-1].ans):"……"}</span>`:`<span data-hk="s${i}">${esc(x)}</span>`).join("")}</p></div>`:"";
+  const sumBox=e.kind==="sum"?`<div class="lbox sumt${SUMH&&!(VIEW==="student"&&PS(e)===0)?" shut":""}"><div class="sumh"><b class="lbh">${esc(e.sumTitle)}</b>${VIEW==="student"&&PS(e)===0?"":sumBtn()}</div><p>${e.sum.map((x,i)=>typeof x==="number"?`<span class="sg${isKey(e,e.qs[x-1])?" okx":""}${MQ(e,e.qs[x-1])?" sgq":""}" style="--qc:${QC({n:x})}">(${x}) ${isKey(e,e.qs[x-1])?esc(e.qs[x-1].ans):"……"}</span>`:`<span data-hk="s${i}">${esc(x)}</span>`).join("")}</p></div>`:"";
   const bar=`<div class="actions"><button type="button" class="btn ghost sm" id="openall">${all?"🙈 Ẩn hết đáp án":"🔓 Mở hết đáp án"}</button><span class="small muted">Bấm vào câu đã mở đáp án → bài đọc nhảy tới chỗ của câu đó.</span></div>${fastP(e,st)}`;
   patchHTML(d,`${stageBar(e)}${preH(e)}${demoH(e)}${bar}${tPen()}<div class="split2" style="--lw:${SPLITW}%"><div class="lcol">${passH(e.id,{heat,marks:marksOf(e,opened,demoMarks(e))})}</div><div class="gut" title="Kéo để đổi độ rộng · nhấp đúp = mặc định"><i></i></div><div class="rcol">${listBox(e)}${sumBox}${cards}${unusedH(e)}</div></div>`,hlDeco(e));bindTPen(d,e);
   const L2=d.querySelector(".lcol"),R2=d.querySelector(".rcol");if(L2)L2.scrollTop=sy.l;if(R2)R2.scrollTop=sy.r;presJump(d,e);
