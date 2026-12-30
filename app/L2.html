@@ -2501,7 +2501,7 @@ function submitBar(id){const bar=document.createElement("div");const done=MINE["
     :`<span class="small">Làm xong thì bấm nộp để cô biết em đã xong.</span><button class="btn" type="button" style="margin-left:auto">✓ Nộp phần này</button>`;
   bar.querySelector("button").onclick=()=>{flush();save({["done_"+id]:done?"":"1"},true);sGo(id)};
   if(done)sbWait(bar);
-  if(done)setTimeout(()=>{const b=$("#board");b.classList.add("locked");b.querySelectorAll("input,textarea,select,button").forEach(el=>{if(!el.closest(".submitbar")&&!el.classList.contains("resetbtn"))el.disabled=true})},0);
+  if(done)setTimeout(()=>{const b=$("#board");b.classList.add("locked");b.querySelectorAll("input,textarea,select,button").forEach(el=>{if(!el.closest(".submitbar,.dlbar")&&el.id!=="ecopy"&&!el.classList.contains("resetbtn"))el.disabled=true})},0);
   else $("#board").classList.remove("locked");
   return bar}
 const field=(id,label,opt={})=>`<label class="f" for="f_${id}">${label}${opt.area?`<textarea id="f_${id}" data-f="${id}" class="${opt.big?"big":""}" placeholder="${esc(opt.ph||"")}">${esc(MINE[id]||"")}</textarea>`:`<textarea id="f_${id}" data-f="${id}" class="one" rows="1" placeholder="${esc(opt.ph||"")}">${esc(MINE[id]||"")}</textarea>`}${opt.count?`<span class="small muted" data-wc="${id}">${wc(MINE[id])} từ</span>`:""}</label>`;
