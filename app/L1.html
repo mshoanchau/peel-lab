@@ -1620,6 +1620,174 @@ const C = {
     "Taken together, these problems suggest that the decline of extended families is a negative development."
    ]
   ]
+ },
+ "altout": {
+  "title": "3 dàn ý mẫu với ý khác",
+  "items": [
+   {
+    "name": "Kỹ năng sống ↔ bố mẹ già thiếu người giúp, cháu ít gần ông bà",
+    "bodies": [
+     [
+      "Body 1 - MẶT TÍCH CỰC",
+      [
+       [
+        "P",
+        "young people learn useful life skills",
+        "người trẻ học được kỹ năng sống"
+       ],
+       [
+        "E",
+        "they have to do everything by themselves → become more confident",
+        ""
+       ],
+       [
+        "Ex",
+        "students who live alone → cook simple meals, clean their room, pay their own bills",
+        ""
+       ]
+      ]
+     ],
+     [
+      "Body 2 - MẶT TIÊU CỰC",
+      [
+       [
+        "P1",
+        "elderly parents → nobody helps them with shopping or housework",
+        "bố mẹ già → không có ai giúp đi chợ, làm việc nhà"
+       ],
+       [
+        "E/Ex 1",
+        "older people with sore knees → cannot carry heavy bags or clean the house by themselves",
+        ""
+       ],
+       [
+        "P2",
+        "family relationships → children are less close to their grandparents",
+        "tình cảm gia đình → cháu ít gần gũi với ông bà"
+       ],
+       [
+        "E/Ex 2",
+        "children only meet their grandparents on holidays → feel shy and do not know what to talk about",
+        ""
+       ]
+      ]
+     ]
+    ],
+    "op": [
+     "a negative development overall",
+     "elderly parents lose daily help, and children become less close to their grandparents"
+    ]
+   },
+   {
+    "name": "Ít cãi nhau ↔ thiếu người trông cháu, mất dần nếp nhà",
+    "bodies": [
+     [
+      "Body 1 - MẶT TÍCH CỰC",
+      [
+       [
+        "P",
+        "family members have fewer arguments",
+        "người trong nhà ít cãi nhau hơn"
+       ],
+       [
+        "E",
+        "parents and adult children often have different values → living apart gives them less to disagree about",
+        ""
+       ],
+       [
+        "Ex",
+        "young couples → raise their children in their own way, visit their parents at weekends → both sides feel more relaxed",
+        ""
+       ]
+      ]
+     ],
+     [
+      "Body 2 - MẶT TIÊU CỰC",
+      [
+       [
+        "P1",
+        "young parents → no grandparents nearby to help with childcare",
+        "bố mẹ trẻ → không có ông bà ở gần trông cháu giúp"
+       ],
+       [
+        "E/Ex 1",
+        "couples with a baby → pay for a nanny, or one parent has to stop working",
+        ""
+       ],
+       [
+        "P2",
+        "family traditions → young people know less about them",
+        "nếp nhà → người trẻ biết ít dần"
+       ],
+       [
+        "E/Ex 2",
+        "grandparents are not there to teach them → they may not know how to cook traditional dishes",
+        ""
+       ]
+      ]
+     ]
+    ],
+    "op": [
+     "a negative development overall",
+     "young parents lose help with childcare, and family traditions may disappear"
+    ]
+   },
+   {
+    "name": "Ít việc nhà ↔ tốn tiền hơn, người nhà biết chuyện quá muộn",
+    "bodies": [
+     [
+      "Body 1 - MẶT TÍCH CỰC",
+      [
+       [
+        "P",
+        "small families have less housework",
+        "gia đình nhỏ ít việc nhà hơn"
+       ],
+       [
+        "E",
+        "they cook and clean for fewer people → have more free time in the evening",
+        ""
+       ],
+       [
+        "Ex",
+        "working couples → make a quick dinner, go to the gym, take an online course after work",
+        ""
+       ]
+      ]
+     ],
+     [
+      "Body 2 - MẶT TIÊU CỰC",
+      [
+       [
+        "P1",
+        "people who live alone → higher living costs",
+        "người sống một mình → tốn tiền sinh hoạt hơn"
+       ],
+       [
+        "E/Ex 1",
+        "they cannot share the rent and bills with anyone → have little money left to save each month",
+        ""
+       ],
+       [
+        "P2",
+        "family support → relatives notice problems too late",
+        "sự quan tâm → người nhà biết chuyện quá muộn"
+       ],
+       [
+        "E/Ex 2",
+        "they only talk on the phone once a week → may not realise that someone is stressed or ill",
+        ""
+       ]
+      ]
+     ]
+    ],
+    "op": [
+     "a negative development overall",
+     "living alone costs more, and relatives may notice problems too late"
+    ]
+   }
+  ],
+  "note": "Bí ý thì chọn 1 dàn ý dưới đây, rồi viết thành câu của em. Muốn lấy ý của 2 dàn ý thì giữ đúng phần giải thích, ví dụ (E, Ex) đi kèm từng ý."
  }
 };
 /* =================== helpers =================== */
@@ -2112,7 +2280,7 @@ const SV_LIVE={before(){anStu()},vocab(b){const k=b.querySelector("#vkey");if(k)
 /* ---------- activities ---------- */
 function vocabGame(b,stu){
   const V=C.vocab,ord=C.display.vocabViOrder;let sel=null,done=new Set(),t0=0,miss=0;
-  b.innerHTML=`<div class="eyebrow">Từ vựng chủ đề <span class="time">2–3'</span></div><h1>Word Match — nối từ với nghĩa</h1>
+  b.innerHTML=`<div class="eyebrow">Từ vựng chủ đề <span class="time">${screenMeta("vocab")[2]}'</span></div><h1>Word Match — nối từ với nghĩa</h1>
    <div class="fast"><b>Cách chơi</b>① Bấm 1 cụm <b>TIẾNG ANH</b> ở cột trái trước → ② bấm <b>nghĩa tiếng Việt</b> đúng ở cột phải. Đúng thì cả hai chuyển xanh. Nhanh + ít sai = lên bảng xếp hạng.</div>
    <div class="mhead"><span>① Tiếng Anh (bấm trước)</span><span>② Nghĩa tiếng Việt</span></div>
    <div class="match" id="mt">${V.map((v,i)=>`<button type="button" data-en="${i}">${esc(v.en)}<span class="pos">(${esc(v.pos||"n")})</span>${v.rel?`<span class="rel">${esc(v.rel)}</span>`:""}</button><button type="button" data-vi="${ord[i]}">${esc(V[ord[i]].vi)}</button>`).join("")}</div>
@@ -2670,12 +2838,12 @@ function earlyTask(E,stu){return `<div class="card" style="border:2px dashed var
    ${stu?field(E.field,"Câu trả lời của em",{area:true,count:true}):""}${E.sample?`<details${smpLock(stu,E.field)}><summary class="small"><b>👀 Câu mẫu</b>${stu?" (viết xong thì mở được)":""}</summary><p style="margin:4px 0"><i>${hlConn(esc(E.sample))}</i></p></details>`:""}</div>`}
 function vdrillGame(b,stu){const V=C.vdrill,bank=V.order.map(i=>C.vocab[i].en),ans=i=>C.vocab[V.sents[i][1]].en,show=revealed("vdrill");
   const blank=(t,i)=>{const at0=t.indexOf("___")===0,a=at0?capF(ans(i)):ans(i);return esc(t).replace("___",stu?`<select data-vd="${i}" aria-label="Chỗ trống ${i+1}" style="width:auto;display:inline-block;padding:2px 8px;border-radius:10px"><option value="">(${i+1}) ……</option>${bank.map(w=>`<option${MINE["vd_"+i]===w?" selected":""}>${esc(w)}</option>`).join("")}</select>`:`<b class="vdk" data-k="${esc(a)}">${show?`<span class="tE">${esc(a)}</span>`:"________"}</b>`)};
-  b.innerHTML=`<div class="eyebrow">Drill từ vựng <span class="time">${screenMeta("vdrill")[2]}'</span></div><h1>${esc(V.title)}</h1>
+  b.innerHTML=`${screenMeta("vdrill")?`<div class="eyebrow">Drill từ vựng <span class="time">${screenMeta("vdrill")[2]}'</span></div><h1>${esc(V.title)}</h1>`:`<h2 style="margin:0 0 6px">⚡ Xong sớm - ${esc(V.title)}</h2>`}
    <div class="fast"><b>Cách làm</b>${esc(V.how)}</div>
    <div class="card tint" style="padding:10px 14px"><b class="small">📦 Hộp từ</b> ${bank.map(w=>`<span class="pchip">${esc(w)}</span>`).join(" ")}</div>
    <div class="stack" id="vds">${V.sents.map((s,i)=>`<div class="sent" data-row="${i}"><span class="n">${i+1}</span><span>${blank(s[0],i)}<span class="small tE vdkey"${show&&stu?"":" hidden"}><br>✓ ${esc(ans(i))}</span>${s[2]?`<span class="small muted vdvi"${show?"":" hidden"}><br>${esc(s[2])}</span>`:""}</span></div>`).join("")}</div>
    <div class="actions">${stu?`<button class="btn" id="vdchk" type="button">Kiểm tra</button><span class="result" id="vdres"></span>`:`<button class="btn ghost" id="vdkeyb" type="button">${show?"🙈 Ẩn đáp án":"🔑 Hiện đáp án"}</button><span class="small muted">(hiện cả trên máy học viên)</span>`}</div>
-   <p class="small muted">💡 ${esc(V.note)}</p>${stu?"":`<div class="card tint"><h2>Lớp điền đúng từng câu</h2><div id="vdst"></div></div>`}${typeof V.early==="object"?earlyTask(V.early,stu):fast(esc(V.early))}`;
+   <p class="small muted">💡 ${esc(V.note)}</p>${stu?"":`<div class="card tint"><h2>Lớp điền đúng từng câu</h2><div id="vdst"></div></div>`}${!V.early?"":typeof V.early==="object"?earlyTask(V.early,stu):fast(esc(V.early))}`;
   if(stu&&typeof V.early==="object")bindFields(b);
   if(!stu){const kb=$("#vdkeyb");kb.onclick=()=>{const on=!revealed("vdrill");setReveal("vdrill",on);kb.textContent=on?"🙈 Ẩn đáp án":"🔑 Hiện đáp án";b.querySelectorAll(".vdk").forEach(x=>{x.innerHTML=on?`<span class="tE">${esc(x.dataset.k)}</span>`:"________"});b.querySelectorAll(".vdvi").forEach(x=>x.hidden=!on)};return}
   b.querySelectorAll("select[data-vd]").forEach(s=>s.onchange=()=>{save({["vd_"+s.dataset.vd]:s.value});s.closest(".sent").classList.remove("right","wrong")});
@@ -3454,6 +3622,28 @@ function burst(){if(GQUIET)return;if(matchMedia("(prefers-reduced-motion: reduce
   new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});
   fit();
 })();
+
+/*GOPDT: Điền từ chung trang Word Match + dàn ý khác trong 📘 Tổng hợp (gop_dien_tu.py, 30/12/2026) */
+const altOn=()=>{if(!C.altout)return false;const i=["wr","openw","wedo","write"].map(x=>SCREENS.indexOf(x)).find(x=>x>=0);return SUMALL||(i>=0&&maxStep()>=i)};
+const altHTML=()=>`<section class="sstep" id="altout" style="border-left-color:var(--E);background:var(--Ebg)"><h2>💡 ${esc(C.altout.title)}</h2><p class="small" style="margin:0 0 8px">${esc(C.altout.note)}</p>${C.altout.items.map((o,i)=>`<details class="sbox"${i?"":" open"}><summary><b>Dàn ý ${i+1}: ${esc(o.name)}</b></summary><div class="tw"><table style="background:var(--panel)"><tbody>${o.bodies.map(([t,rows],b)=>`<tr><td colspan="2" style="background:var(--${b?"X":"E"}bg)"><b class="small">${esc(t)}</b></td></tr>${rows.map(r=>`<tr><td class="small" style="width:5.5em"><b>${esc(r[0])}</b></td><td class="small">${r[2]?`<b>${esc(r[1])}</b><br><span class="muted">${esc(r[2])}</span>`:esc(r[1])}</td></tr>`).join("")}`).join("")}${o.op.length?`<tr><td colspan="2" style="background:var(--Pbg)"><b class="small">Quan điểm</b></td></tr><tr><td class="small"><b>Ý kiến</b></td><td class="small"><b>${esc(o.op[0])}</b></td></tr><tr><td class="small"><b>Vì sao</b></td><td class="small">${esc(o.op[1])}</td></tr>`:""}</tbody></table></div></details>`).join("")}</section>`;
+{const f0=summaryHTML;summaryHTML=function(){const h=f0();if(!altOn())return h;const go=`<div class="actions" style="margin:0 0 8px"><button class="btn ghost" type="button" onclick="document.getElementById('altout').scrollIntoView({behavior:'smooth',block:'start'})">💡 Bí ý? Xem ${esc(C.altout.title)}</button></div>`,j=h.indexOf("data-tpl"),i=j<0?-1:h.lastIndexOf("<section",j);return go+(i<0?h+altHTML():h.slice(0,i)+altHTML()+h.slice(i))}}
+if(C.vdrill&&!SCREENS.includes("vdrill")){
+  const two=b=>b&&b.querySelector&&b.querySelector("#vB")?[b.querySelector("#vA"),b.querySelector("#vB")]:null;
+  const add=(b,stu)=>{const a=document.createElement("div");a.id="vA";while(b.firstChild)a.appendChild(b.firstChild);const w=document.createElement("div");w.id="vB";w.className="card";w.style.cssText="border:2px dashed var(--X);margin-top:18px";b.append(a,w);vdrillGame(w,stu);w.querySelectorAll(".pchip").forEach(x=>{x.style.display="inline-block";x.style.margin="3px 2px";x.parentElement.style.display="block"});w.querySelectorAll("select").forEach(x=>{x.style.maxWidth="100%";x.style.boxSizing="border-box";x.parentElement.style.minWidth="0"})};
+  const sv=SV.vocab,pv=PV.vocab,sl=SV_LIVE.vocab,pl=PV_LIVE.vocab,an=ANS.vocab;
+  SV.vocab=b=>{sv(b);add(b,true)};PV.vocab=b=>{pv(b);add(b,false)};
+  SV_LIVE.vocab=b=>{if(sl)sl(b);if(two(b))SV_LIVE.vdrill(two(b)[1])};
+  PV_LIVE.vocab=b=>{if(pl)pl(b);vdrillLive()};
+  ANS.vocab=r=>{const d=ANS.vdrill(r);return [an?an(r):"",d?"⚡ Điền từ: "+d:""].filter(Boolean).join("\n")};
+  const gw=gateWire,gl=gateLive,gt=gateTeacher,gc=gateCount;
+  gateWire=function(id,b){const t=id==="vocab"&&two(b);if(!t)return gw(id,b);b.querySelectorAll(".submitbar").forEach(x=>x.remove());gw("vocab",t[0]);gw("vdrill",t[1])};
+  gateLive=function(id,b){const t=id==="vocab"&&two(b);if(!t)return gl(id,b);gl("vocab",t[0]);gl("vdrill",t[1])};
+  gateTeacher=function(id,b){const t=id==="vocab"&&two(b);if(!t)return gt(id,b);gt("vocab",t[0]);const k=t[1].querySelector("#vdkeyb");if(k)k.insertAdjacentHTML("afterend",'<span class="small muted" id="gkn2"></span>');gateCount("vocab")};
+  gateCount=function(id){gc(id);const e=$("#gkn2");if(e)e.textContent=`${prow().filter(r=>String(r.gs_vdrill||"")==="1").length}/${prow().length} bạn đã nộp`};
+  SFIELDS.vocab.push(...SFIELDS.vdrill.filter(k=>!SFIELDS.vocab.includes(k)),"done_vdrill");
+  const ar=answerRows;answerRows=function(m){const o=ar(m),d=o.filter(x=>x.step==="vdrill"),k=o.filter(x=>x.step!=="vdrill");d.forEach(x=>{x.step="vocab";x.act=screenMeta("vocab")[1];x.task=x.task.replace("Drill từ vựng","Điền từ")});let i=k.map(x=>x.step).lastIndexOf("vocab");if(i<0)i=k.findIndex(x=>!["intro","about","objs","before"].includes(x.step))-1;if(i<-1)i=k.length-1;k.splice(i+1,0,...d);return k};
+  if(typeof keyHTML==="function"){const kh=keyHTML;keyHTML=function(id){return id==="vocab"?kh("vocab")+`<h2 style="margin-top:18px">⚡ Xong sớm - ${esc(C.vdrill.title)}</h2>`+kh("vdrill"):kh(id)}}
+}
 </script>
 </body>
 </html>
