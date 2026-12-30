@@ -2623,6 +2623,66 @@ const SV={
  essay(b){essayView(b,true)},
  exit(b){quizStudent(b)}
 };
+/*TAIBAI: tải bài của HS thành file Word .docx thật (tự đóng gói, không cần thư viện, không tốn phí). build.py tự ghép vào mọi bài. */
+const DX=(()=>{
+  const NS="http:/"+"/schemas.openxmlformats.org/",W0="wordprocessingml/2006/main",R0="officeDocument/2006/relationships",HEADX="<"+'?xml version="1.0" encoding="UTF-8" standalone="yes"?'+">";
+  const x=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const FILL={"--P":"4F46E5","--Pbg":"ECEBFF","--E":"0E9F7E","--Ebg":"DDF4EE","--X":"E8701F","--Xbg":"FFEBDB","--L":"E0457B","--Lbg":"FDE3EC"};
+  const BLK=/^(P|DIV|SECTION|ARTICLE|H[1-6]|UL|OL|LI|TABLE|DETAILS|SUMMARY|BLOCKQUOTE|LABEL)$/,SKIP=/^(BUTTON|SCRIPT|STYLE|INPUT|TEXTAREA|SELECT|IFRAME|SVG|TITLE)$/i,GAP=/\b(chip|snum|fl|fv|pill|pchip|n)\b/;
+  const run=(t,p)=>{const pr=(p.b?"<w:b/>":"")+(p.i?"<w:i/>":"")+(p.s?"<w:strike/>":"")+(p.c?`<w:color w:val="${p.c}"/>`:"")+(p.z?`<w:sz w:val="${p.z}"/>`:"")+(p.u?'<w:u w:val="single"/>':"")+(p.h?'<w:shd w:val="clear" w:color="auto" w:fill="FFE58A"/>':"");return `<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:""}${t==="\n"?"<w:br/>":`<w:t xml:space="preserve">${x(t)}</w:t>`}</w:r>`};
+  const fillOf=el=>{const m=/background(?:-color)?:\s*var\((--\w+)\)/.exec(el.getAttribute&&el.getAttribute("style")||"");return m&&/bg$/.test(m[1])?FILL[m[1]]||"":""};
+  const prop=(el,p)=>{const t=el.tagName,c=el.classList,q=Object.assign({},p);if(/^(B|STRONG|TH|SUMMARY)$/.test(t))q.b=1;if(/^(I|EM)$/.test(t))q.i=1;if(/^(S|DEL)$/.test(t))q.s=1;if(t==="U"){q.u=1;q.c="4F46E5"}if(t==="MARK"||c.contains("t2new"))q.h=1;if(c.contains("muted"))q.c="6B6780";if(c.contains("fb"))q.c="7A5A00";return q};
+  function blocks(root,p0,w,ps0){const out=[];let buf=[],sp=true;
+    const flush=ps=>{while(buf.length&&(buf[buf.length-1].t==="\n"||!buf[buf.length-1].t.trim()))buf.pop();if(buf.length)out.push(`<w:p>${ps?`<w:pPr>${ps}</w:pPr>`:""}${buf.map(r=>run(r.t,r.p)).join("")}</w:p>`);buf=[];sp=true};
+    const go=(nd,p,ps)=>{nd.childNodes.forEach(n=>{
+      if(n.nodeType===3){let t=n.nodeValue.replace(/[ \t\r\n]+/g," ");if(sp)t=t.replace(/^ /,"");if(t){buf.push({t,p});sp=/ $/.test(t)}return}
+      if(n.nodeType!==1||n.hidden||SKIP.test(n.tagName))return;const T=n.tagName;
+      if(T==="BR"){if(/page-break/.test(n.getAttribute("style")||"")){flush(ps);out.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')}else{buf.push({t:"\n",p});sp=true}return}
+      if(T==="TABLE"){flush(ps);out.push(table(n,p,w));return}
+      const q=prop(n,p);
+      if(BLK.test(T)){flush(ps);let s=ps;const h=/^H([1-6])$/.exec(T);if(h)s=`<w:pStyle w:val="Heading${Math.min(3,+h[1])}"/>`;
+        if(T==="LI"){const o=n.parentNode&&n.parentNode.tagName==="OL";buf.push({t:o?[...n.parentNode.children].indexOf(n)+1+". ":"• ",p:q});s='<w:spacing w:after="40"/><w:ind w:left="340" w:hanging="240"/>'}
+        go(n,q,s);flush(s);return}
+      go(n,q,ps);if(GAP.test(n.className||"")&&!sp){buf.push({t:" ",p});sp=true}})};
+    go(root,p0,ps0||"");flush(ps0||"");return out.join("")}
+  function table(tb,p,w){const rows=[...tb.rows].filter(r=>!r.hidden);if(!rows.length)return "";
+    const span=c=>+c.getAttribute("colspan")||1,n=Math.max(...rows.map(r=>[...r.cells].reduce((a,c)=>a+span(c),0)));if(!n)return "";
+    const len=Array(n).fill(4);rows.forEach(r=>{let k=0;[...r.cells].forEach(c=>{const m=span(c);if(m===1)len[k]=Math.max(len[k],Math.min(260,c.textContent.trim().length));k+=m})});
+    const q=len.map(v=>Math.sqrt(v)),sum=q.reduce((a,b)=>a+b,0),ws=q.map(v=>Math.floor(w*v/sum));
+    return `<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblBorders>${["top","left","bottom","right","insideH","insideV"].map(b=>`<w:${b} w:val="single" w:sz="4" w:space="0" w:color="C9C6DA"/>`).join("")}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(v=>`<w:gridCol w:w="${v}"/>`).join("")}</w:tblGrid>`+
+      rows.map(r=>{let k=0;const cs=[...r.cells].map(c=>{const m=span(c),cw=ws.slice(k,k+m).reduce((a,b)=>a+b,0);k+=m;const f=c.tagName==="TH"?"ECEBFF":fillOf(c);let b=blocks(c,prop(c,p),cw-180,'<w:spacing w:before="30" w:after="30"/>');if(!/<\/w:p>$/.test(b))b+="<w:p/>";
+        return `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/>${m>1?`<w:gridSpan w:val="${m}"/>`:""}${f?`<w:shd w:val="clear" w:color="auto" w:fill="${f}"/>`:""}</w:tcPr>${b}</w:tc>`}).join("");
+        return cs?`<w:tr><w:trPr><w:cantSplit/>${r.parentNode.tagName==="THEAD"?"<w:tblHeader/>":""}</w:trPr>${cs}${k<n?`<w:tc><w:tcPr><w:tcW w:w="${ws.slice(k).reduce((a,b)=>a+b,0)}" w:type="dxa"/>${n-k>1?`<w:gridSpan w:val="${n-k}"/>`:""}</w:tcPr><w:p/></w:tc>`:""}</w:tr>`:""}).join("")+`</w:tbl><w:p><w:pPr><w:spacing w:after="60"/></w:pPr></w:p>`}
+  const T=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[i]=c>>>0}
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+  function zip(files){const en=new TextEncoder(),out=[],cd=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5);
+    const rec=(n,f)=>{const b=new Uint8Array(n),v=new DataView(b.buffer);f(v);return b};
+    files.forEach(([name,txt])=>{const nm=en.encode(name),da=en.encode(txt),c=crc(da),o=off;
+      const h=rec(30,v=>{v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint16(10,tm,true);v.setUint16(12,dt,true);v.setUint32(14,c,true);v.setUint32(18,da.length,true);v.setUint32(22,da.length,true);v.setUint16(26,nm.length,true)});
+      out.push(h,nm,da);off+=30+nm.length+da.length;
+      cd.push(rec(46,v=>{v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint16(8,0x800,true);v.setUint16(12,tm,true);v.setUint16(14,dt,true);v.setUint32(16,c,true);v.setUint32(20,da.length,true);v.setUint32(24,da.length,true);v.setUint16(28,nm.length,true);v.setUint32(42,o,true)}),nm)});
+    const cl=cd.reduce((a,b)=>a+b.length,0);
+    return [...out,...cd,rec(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cl,true);v.setUint32(16,off,true)})]}
+  const sty=(id,nm,sz,bf)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nm}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${bf}" w:after="80"/><w:outlineLvl w:val="${+id.slice(-1)-1}"/></w:pPr><w:rPr><w:b/><w:color w:val="4F46E5"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  return html=>{const doc=new DOMParser().parseFromString(html,"text/html"),body=blocks(doc.body,{},9638),PK2=NS+"package/2006/",CT="application/vnd.openxmlformats-officedocument.wordprocessingml.";
+    return new Blob(zip([
+      ["[Content_Types].xml",HEADX+`<Types xmlns="${PK2}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${CT}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${CT}styles+xml"/></Types>`],
+      ["_rels/.rels",HEADX+`<Relationships xmlns="${PK2}relationships"><Relationship Id="rId1" Type="${NS+R0}/officeDocument" Target="word/document.xml"/></Relationships>`],
+      ["word/document.xml",HEADX+`<w:document xmlns:w="${NS+W0}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+      ["word/styles.xml",HEADX+`<w:styles xmlns:w="${NS+W0}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Cambria" w:hAnsi="Cambria" w:cs="Times New Roman" w:eastAsia="Cambria"/><w:sz w:val="22"/><w:lang w:val="vi-VN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${sty("Heading1","heading 1",36,120)}${sty("Heading2","heading 2",27,240)}${sty("Heading3","heading 3",23,160)}</w:styles>`],
+      ["word/_rels/document.xml.rels",HEADX+`<Relationships xmlns="${PK2}relationships"><Relationship Id="rId1" Type="${NS+R0}/styles" Target="styles.xml"/></Relationships>`]
+    ]),{type:CT+"document"})}})();
+/* chữ em vừa gõ mà chưa kịp gửi lên máy chủ vẫn có trong file; mạng treo thì tải bằng bản trên máy em */
+function refreshMine(){const mine=Object.assign({},pending,LS.get(PK(),{}));flush();return Promise.race([call("api_mine",L,CL,ME).then(r=>{if(r)MINE=Object.assign({},MINE,r,mine,pending,LS.get(PK(),{}))}).catch(()=>{}),new Promise(r=>setTimeout(r,6000))])}
+function downloadWord(){return refreshMine().then(()=>dl(`PEEL Lab ${L} - ${ME}.docx`,DX(studentDocHTML())))}
+/* bài viết đặt đầu file, phần chưa viết ghi rõ để em viết tiếp */
+function essayDocHTML(){if(!C.essay||!C.essay.parts)return "";if(MINE.essay_ed==="1"&&String(MINE.essay_full||"").trim())return `<h2>Bài viết của em</h2>${String(MINE.essay_full).split(/\n+/).map(x=>`<p>${esc(x)}</p>`).join("")}`;
+  return `<h2>Bài viết của em</h2>${essayParts(MINE).map(p=>`<h3>${esc(p.lab)}</h3><p>${p.t?esc(p.t):'<i class="muted">(em chưa viết phần này)</i>'}</p>`).join("")}`}
+/* nút tải ngay ở màn viết bài, viết xong hay chưa đều tải được */
+const DLSCR=["wr","essay","openw","body1","write","wedo"],dlBar=()=>`<div class="card tint dlbar" style="padding:10px 14px"><div class="actions"><button class="btn" type="button" data-dlall>⬇ Tải bài + Tổng hợp</button><span class="small muted" data-dlmsg>Viết xong hay chưa đều tải được: bài của em (Word) và Tổng hợp kiến thức (PDF).</span></div></div>`;
+DLSCR.forEach(id=>{const f=SV[id];if(f)SV[id]=b=>{f(b);if(b.querySelector(".dlbar"))return;const n=b.querySelector(".wrnav")||b.querySelector("#essbox");if(n)n.insertAdjacentHTML("beforebegin",dlBar());else b.insertAdjacentHTML("beforeend",dlBar())}});
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-dlall]");if(!t||t.disabled)return;const m=t.parentNode.querySelector("[data-dlmsg]");t.disabled=true;m.textContent="⏳ Đang tạo file…";
+  downloadWord().then(()=>new Promise(r=>setTimeout(r,900))).then(()=>downloadPDF()).then(()=>{m.textContent="✓ Đã tải 2 file. Thiếu file nào thì bấm ⬇ Tải bài ở thanh trên để tải riêng."}).catch(()=>{m.textContent="Chưa tải được. Em bấm lại nhé."}).then(()=>{t.disabled=false})});
 const SV_LIVE={before(){anStu()},skel(b){if(b._sk)b._sk()},sample(b){if(b._hu)b._hu()},ideas(b){b.querySelectorAll(".hintb").forEach(x=>x.hidden=!revealed("ideas"))},tool1(b){b.querySelectorAll(".hintb").forEach(x=>x.hidden=!revealed("tool1"))},tool2(b){const v=revealed("tool2");b.querySelectorAll(".hintb,.t2s").forEach(x=>x.hidden=!v)},vocab(b){const k=b.querySelector("#vkey");if(k)k.hidden=!revealed("vocab")},vdrill(b){b.querySelectorAll(".vdkey,.vdvi").forEach(k=>k.hidden=!revealed("vdrill"))},write(b){drawPeerFb()},peer(b){drawPeerFb()},board(b){boardView(b,false)},spot(b){spotView(b)},exit(b){quizStudent(b,true)}};
 
 /* ---------- activities ---------- */
@@ -2993,13 +3053,11 @@ function studentDocHTML(){
 </style></head><body>
   <h1>PEEL Lab · ${esc(C.course)}</h1><p><b>${esc(C.title)}</b><br>Học viên: <b>${esc(ME)}</b> · Lớp: ${esc(CL)} · ${new Date().toLocaleDateString("vi-VN")}</p>
   <p><b>Đề:</b> ${esc(C.topic.en)}</p>
-  <h2>Bài làm của em</h2><table><thead><tr><th>Hoạt động</th><th>Câu hỏi / ô</th><th>Câu trả lời của em</th><th>Nhận xét của cô</th></tr></thead><tbody>
+  ${essayDocHTML()}<h2>Tất cả câu trả lời của em</h2><table><thead><tr><th>Hoạt động</th><th>Câu hỏi / ô</th><th>Câu trả lời của em</th><th>Nhận xét của cô</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2]).replace(/\n/g,"<br>")}</td><td class="fb">${r[3]?fbDoc(r[3]):""}</td></tr>`).join("")||`<tr><td colspan="4">(Chưa có bài)</td></tr>`}</tbody></table>
   <br style="page-break-before:always"><h1>Tổng hợp kiến thức</h1>${summaryHTML()}</body></html>`;
 }
 function dl(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function refreshMine(){flush();return call("api_mine",L,CL,ME).then(r=>{if(r)MINE=Object.assign({},MINE,r)}).catch(()=>{})}
-function downloadWord(){refreshMine().then(()=>dl(`PEEL Lab ${L} - ${ME}.doc`,new Blob(["﻿"+studentDocHTML()],{type:"application/msword"})))}
 function downloadCSV(){refreshMine().then(()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[["Hoạt động","Câu hỏi / ô","Câu trả lời của em","Nhận xét của cô"],...myAnswerRows()];dl(`PEEL Lab ${L} - ${ME}.csv`,new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}))})}
 function showTopic(){const A=C.analysis||{rows:[],para:[]},anOk=VIEW!=="student"||passed("before");const m=document.createElement("div");m.className="modal";
   m.innerHTML=`<div class="card" style="font-size:1em;max-width:860px"><div class="actions"><h2 style="font-size:1.4em">📝 Đề bài hôm nay</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
@@ -3011,11 +3069,11 @@ function showTopic(){const A=C.analysis||{rows:[],para:[]},anOk=VIEW!=="student"
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m)}
 function showSummary(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card sumdoc" style="font-size:.9em;line-height:1.55"><div class="actions"><h2 style="font-size:1.4em">📘 Tổng hợp kiến thức · ${esc(L)}</h2>${VIEW==="student"?"":`<button class="btn ghost" type="button" data-sumall>${SUMALL?"Chỉ hiện phần đã học":"Hiện đủ cả bài"}</button>`}<button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div><div class="tw">${summaryHTML()}</div></div>`;
   m.onclick=e=>{if(e.target.closest("[data-sumall]")){SUMALL=!SUMALL;m.remove();showSummary();return}if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);const k=WSCR.includes(cur)&&m.querySelector("[data-tpl]");if(k)k.closest("section").scrollIntoView({block:"start"})}
-/*PDFDL*/const pdfOk=()=>VIEW!=="student"||MINE.done_essay==="1"||maxStep()>=SCREENS.length-1;
-function downloadPDF(){if(!pdfOk())return;const u=(HOST_URL||"")+"app/pdf/"+L+".pdf",b=$("#dlp"),t0=b?b.textContent:"";if(b)b.textContent="⏳ Đang tải PDF…";fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(x=>{dl(`PEEL Lab ${L} - Tổng hợp kiến thức.pdf`,x);if(b)b.textContent="✓ Đã tải PDF"}).catch(()=>{window.open(u,"_blank");if(b)b.textContent=t0})}
+/*PDFDL*/const pdfOk=()=>{const i=["wr","openw","wedo","body1","write"].map(x=>SCREENS.indexOf(x)).find(x=>x>=0);return VIEW!=="student"||MINE.done_essay==="1"||(i>=0&&maxStep()>=i)||maxStep()>=SCREENS.length-1};
+function downloadPDF(){if(!pdfOk())return;const u=(HOST_URL||"")+"app/pdf/"+L+".pdf",b=$("#dlp"),t0=b?b.textContent:"";if(b)b.textContent="⏳ Đang tải PDF…";return fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(x=>{dl(`PEEL Lab ${L} - Tổng hợp kiến thức.pdf`,x);if(b)b.textContent="✓ Đã tải PDF"}).catch(()=>{window.open(u,"_blank");if(b)b.textContent=t0})}
 function showDownload(){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card" style="font-size:1em;max-width:520px"><div class="actions"><h2 style="font-size:1.3em">⬇ Tải bài của em</h2><button class="btn ghost" type="button" data-mclose style="margin-left:auto">Đóng ✕</button></div>
    <p class="small muted">📘 PDF: Tổng hợp kiến thức cả bài. 📄 Word: tất cả câu trả lời của em + nhận xét của cô + trang Tổng hợp (bấm Word là tải kèm PDF).</p>
-   <div class="actions"><button class="btn" id="dlp" type="button"${pdfOk()?"":" disabled"}>📘 Tổng hợp kiến thức (.pdf)</button></div><p class="small muted" id="dlpn">${pdfOk()?"Bản PDF chỉ để đọc và in, không sửa được.":"🔒 Bản PDF Tổng hợp kiến thức mở khi em nộp xong bài viết."}</p><div class="actions"><button class="btn ghost" id="dlw" type="button">📄 Tải bản Word (.doc)</button><button class="btn ghost" id="dlc" type="button">📊 Tải bản bảng tính (.csv)</button></div>
+   <div class="actions"><button class="btn" id="dlp" type="button"${pdfOk()?"":" disabled"}>📘 Tổng hợp kiến thức (.pdf)</button></div><p class="small muted" id="dlpn">${pdfOk()?"Bản PDF chỉ để đọc và in, không sửa được.":"🔒 Bản PDF Tổng hợp kiến thức mở khi lớp tới phần viết bài."}</p><div class="actions"><button class="btn ghost" id="dlw" type="button">📄 Tải bản Word (.docx)</button><button class="btn ghost" id="dlc" type="button">📊 Tải bản bảng tính (.csv)</button></div>
    <p class="small muted">Bản Word mở được bằng Word hoặc Google Docs; bản .csv mở bằng Excel hoặc Google Sheets.</p></div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-mclose]"))m.remove()};document.body.appendChild(m);$("#dlw").onclick=()=>{downloadWord();if(pdfOk())setTimeout(downloadPDF,800)};$("#dlp").onclick=downloadPDF;$("#dlc").onclick=downloadCSV}
 function boardView(b,present){if(SIDES)return boardView2(b,present);
